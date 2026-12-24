@@ -1,3 +1,4 @@
+import { readPalette } from "../../../../constants/colors/palette";
 import { useEffect, useMemo, useState } from "react";
 import { detectComponentKind } from "./utils/detectComponentKind";
 import { transpileSource } from "./utils/transpile";
@@ -38,7 +39,7 @@ export const ComponentPreview = ({ source, filePath }: IComponentPreviewProps) =
     if (kind === "rn-svg-component" || kind === "dom-svg-component") {
       const result = transpileSource(source);
       if (!result.ok) {
-        return buildErrorHtml(`Ошибка транспиляции:\n${result.error}`);
+        return buildErrorHtml(`Could not compile the preview.\n${result.error}`);
       }
       return buildIframeHtml({
         type: "svg-component",
@@ -69,7 +70,7 @@ export const ComponentPreview = ({ source, filePath }: IComponentPreviewProps) =
   if (!html) {
     return (
       <div className={styles.unavailable}>
-        Preview недоступен для этого типа файла
+        No preview available for this file type.
       </div>
     );
   }
@@ -94,8 +95,8 @@ export const ComponentPreview = ({ source, filePath }: IComponentPreviewProps) =
 const buildErrorHtml = (message: string): string => `<!DOCTYPE html>
 <html><head>
 <style>
-  body { background:#1a1a1a; margin:0; padding:16px; }
-  pre  { color:#f87171; font-family:monospace; font-size:12px;
+  body { background:${readPalette().canvas}; margin:0; padding:16px; }
+  pre  { color:${readPalette().error}; font-family:${readPalette().mono}; font-size:12px;
          white-space:pre-wrap; word-break:break-word; }
 </style>
 </head><body><pre>${message.replace(/</g, "&lt;")}</pre></body></html>`;
@@ -137,11 +138,12 @@ interface IBgBarProps {
 
 const BgBar = ({ active, onChange }: IBgBarProps) => (
   <div className={styles.bgBar}>
-    <span className={styles.bgLabel}>Фон:</span>
+    <span className={styles.bgLabel}>Background</span>
     {BG_OPTIONS.map(({ key, label }) => (
       <button
         key={key}
         title={label}
+        aria-pressed={active === key}
         className={[
           styles.bgBtn,
           BG_CSS[key],

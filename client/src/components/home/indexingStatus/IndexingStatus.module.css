@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .badge {
@@ -10,40 +10,40 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.3);
-  color: #e2e8f0;
-  font-size: 12px;
-  font-weight: 500;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--scrim);
+  color: var(--text);
+  font-size: var(--small);
+  font-weight: var(--medium);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--fast), border-color var(--fast);
   white-space: nowrap;
 }
 
 .badge:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.25);
+  background: var(--control);
+  border-color: var(--border);
 }
 
 .badge_ready {
-  border-color: rgba(74, 222, 128, 0.3);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
 }
 
 .badge_indexing,
 .badge_updating,
 .badge_initializing {
-  border-color: rgba(96, 165, 250, 0.4);
+  border-color: color-mix(in srgb, var(--info) 50%, transparent);
 }
 
 .badge_stale,
 .badge_partially_ready {
-  border-color: rgba(251, 191, 36, 0.4);
+  border-color: color-mix(in srgb, var(--warning) 50%, transparent);
 }
 
 .badge_failed,
 .badge_stopped {
-  border-color: rgba(248, 113, 113, 0.45);
+  border-color: color-mix(in srgb, var(--error) 55%, transparent);
 }
 
 .dot {
@@ -57,8 +57,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid rgba(96, 165, 250, 0.25);
-  border-top-color: #60a5fa;
+  border: 2px solid color-mix(in srgb, var(--info) 35%, transparent);
+  border-top-color: var(--info);
   animation: spin 0.9s linear infinite;
   flex-shrink: 0;
 }
@@ -70,27 +70,27 @@
 }
 
 .countChip {
-  font-size: 11px;
-  color: #94a3b8;
+  font-size: var(--caption);
+  color: var(--secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .warnChip {
-  font-size: 10px;
+  font-size: var(--caption);
   padding: 1px 5px;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.2);
-  color: #fbbf24;
-  font-weight: 600;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-weight: var(--semibold);
 }
 
 .errChip {
-  font-size: 10px;
+  font-size: var(--caption);
   padding: 1px 5px;
   border-radius: 999px;
-  background: rgba(248, 113, 113, 0.2);
-  color: #f87171;
-  font-weight: 600;
+  background: var(--error-bg);
+  color: var(--error);
+  font-weight: var(--semibold);
 }
 
 .toast {
@@ -98,11 +98,11 @@
   align-items: center;
   gap: 6px;
   padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  background: #1e293b;
-  border: 1px solid #334155;
-  color: #e2e8f0;
+  border-radius: var(--radius);
+  font-size: var(--caption);
+  background: var(--hover);
+  border: 1px solid var(--border);
+  color: var(--text);
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -110,13 +110,13 @@
 }
 
 .toast_success {
-  border-color: rgba(74, 222, 128, 0.45);
-  color: #bbf7d0;
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  color: var(--success);
 }
 
 .toast_error {
-  border-color: rgba(248, 113, 113, 0.5);
-  color: #fecaca;
+  border-color: color-mix(in srgb, var(--error) 60%, transparent);
+  color: var(--heading);
 }
 
 .toastClose {
@@ -125,7 +125,7 @@
   color: inherit;
   cursor: pointer;
   padding: 0 2px;
-  font-size: 13px;
+  font-size: var(--body);
   line-height: 1;
   opacity: 0.75;
 }
@@ -143,14 +143,14 @@
   overflow-y: auto;
   z-index: 900;
   border-radius: 10px;
-  border: 1px solid #2b2b2b;
-  background: #181818;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--line);
+  background: var(--inset);
+  box-shadow: var(--shadow);
   padding: 14px;
-  color: #e2e8f0;
+  color: var(--text);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .panelHeader {
@@ -158,46 +158,46 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 1px solid #2b2b2b;
+  border-bottom: 1px solid var(--line);
   padding-bottom: 10px;
 }
 
 .panelTitleRow {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .panelTitle {
   font-size: 14px;
-  font-weight: 600;
-  color: #f8fafc;
+  font-weight: var(--semibold);
+  color: var(--heading);
   margin: 0;
 }
 
 .panelSub {
-  font-size: 11px;
-  color: #94a3b8;
+  font-size: var(--caption);
+  color: var(--secondary);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .modeTag {
-  font-size: 10px;
+  font-size: var(--caption);
   padding: 1px 6px;
-  border-radius: 4px;
-  background: #262626;
-  border: 1px solid #383838;
-  color: #cbd5e1;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
 }
 
 .closeBtn {
   background: transparent;
-  border: 1px solid #333;
-  color: #94a3b8;
-  border-radius: 5px;
+  border: 1px solid var(--line);
+  color: var(--secondary);
+  border-radius: var(--radius);
   width: 24px;
   height: 24px;
   cursor: pointer;
@@ -206,32 +206,32 @@
 }
 
 .closeBtn:hover {
-  background: #2a2a2a;
-  color: #fff;
+  background: var(--surface);
+  color: var(--heading);
 }
 
 .summaryStrip {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
-  color: #cbd5e1;
-  background: #202020;
-  border: 1px solid #2b2b2b;
-  border-radius: 6px;
+  font-size: var(--small);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 7px 10px;
 }
 
 .stagesList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .stageRow {
-  border: 1px solid #272727;
-  background: #1e1e1e;
-  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  border-radius: var(--radius);
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
@@ -242,7 +242,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .stageNameWrap {
@@ -253,24 +253,24 @@
 }
 
 .stageIcon {
-  font-size: 12px;
+  font-size: var(--small);
   width: 14px;
   text-align: center;
   flex-shrink: 0;
 }
 
 .stageName {
-  font-size: 12px;
-  font-weight: 600;
-  color: #f1f5f9;
+  font-size: var(--small);
+  font-weight: var(--semibold);
+  color: var(--heading);
 }
 
 .stageMetaRight {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  color: #94a3b8;
+  font-size: var(--caption);
+  color: var(--secondary);
   flex-shrink: 0;
 }
 
@@ -278,13 +278,13 @@
   width: 100%;
   height: 4px;
   border-radius: 999px;
-  background: #2b2b2b;
+  background: var(--surface);
   overflow: hidden;
 }
 
 .progressFill {
   height: 100%;
-  background: #60a5fa;
+  background: var(--info);
   border-radius: 999px;
   transition: width 0.2s ease;
 }
@@ -292,7 +292,7 @@
 .progressIndeterminate {
   height: 100%;
   width: 40%;
-  background: #60a5fa;
+  background: var(--info);
   border-radius: 999px;
   animation: indeterminate 1.2s ease-in-out infinite;
 }
@@ -309,39 +309,48 @@
 .stageCounters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 11px;
-  color: #94a3b8;
+  gap: var(--space-2);
+  font-size: var(--caption);
+  color: var(--secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .errorBox {
-  background: rgba(248, 113, 113, 0.1);
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  border-radius: 5px;
+  background: var(--error-bg);
+  border: 1px solid color-mix(in srgb, var(--error) 45%, transparent);
+  border-radius: var(--radius);
   padding: 6px 8px;
-  font-size: 11px;
-  color: #fecaca;
+  font-size: var(--caption);
+  color: var(--heading);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
+
+.errorSummary {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.errorSummary:enabled:hover { text-decoration: underline; }
 
 .retryBtn {
   padding: 3px 8px;
-  border-radius: 4px;
-  border: 1px solid rgba(96, 165, 250, 0.5);
-  background: rgba(59, 130, 246, 0.15);
-  color: #93c5fd;
-  font-size: 11px;
-  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--info) 60%, transparent);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--caption);
+  font-weight: var(--medium);
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .retryBtn:hover:not(:disabled) {
-  background: rgba(59, 130, 246, 0.3);
+  background: var(--hover);
 }
 
 .retryBtn:disabled {
@@ -350,18 +359,18 @@
 }
 
 .warningsSection {
-  border-top: 1px solid #2b2b2b;
-  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 11px;
+  font-size: var(--caption);
 }
 
 .warningLine {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.08);
-  border: 1px solid rgba(251, 191, 36, 0.22);
-  border-radius: 5px;
+  color: var(--warning);
+  background: var(--warning-bg);
+  border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
+  border-radius: var(--radius);
   padding: 5px 8px;
 }

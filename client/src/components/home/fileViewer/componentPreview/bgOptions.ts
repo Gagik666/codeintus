@@ -10,9 +10,9 @@ export interface BgOption {
 }
 
 export const BG_OPTIONS: BgOption[] = [
-  { key: "white",   label: "Белый",    cssKey: "bgWhite",   iframeColor: "#ffffff" },
-  { key: "light",   label: "Светлый",  cssKey: "bgLight",   iframeColor: "#f0f0f0" },
-  { key: "gray",    label: "Серый",    cssKey: "bgGray",    iframeColor: "#808080" },
-  { key: "dark",    label: "Тёмный",   cssKey: "bgDark",    iframeColor: "#1a1a1a" },
-  { key: "checker", label: "Шахматка", cssKey: "bgChecker", iframeColor: "checker" },
+  { key: "white",   label: "White",    cssKey: "bgWhite",   iframeColor: "#ffffff" },
+  { key: "light",   label: "Light",  cssKey: "bgLight",   iframeColor: "#f0f0f0" },
+  { key: "gray",    label: "Gray",    cssKey: "bgGray",    iframeColor: "#808080" },
+  { key: "dark",    label: "Dark",   cssKey: "bgDark",    iframeColor: "#1a1a1a" },
+  { key: "checker", label: "Checkerboard", cssKey: "bgChecker", iframeColor: "checker" },
 ];

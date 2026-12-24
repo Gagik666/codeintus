@@ -44,14 +44,15 @@ export const LeftContentTree = () => {
   const containerStyle = useMemo(
     () => ({
       width: `${width}px`,
-      backgroundColor: "#141e2c",
-      borderRightColor: "#293648",
+      backgroundColor: "var(--panel)",
+      borderRightColor: "var(--line)",
     }),
     [width]
   );
 
   return (
     <div className={styles.container} style={containerStyle}>
+      <h2 className={styles.title}>Explorer</h2>
       {items.length === 0 ? (
         <div className={styles.empty}>No files</div>
       ) : (

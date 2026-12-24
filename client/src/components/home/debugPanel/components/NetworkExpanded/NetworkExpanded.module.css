@@ -1,18 +1,18 @@
 .expanded {
   padding:16px var(--gutter, 16px);
   overflow-wrap:anywhere;
-  background:#121d2b;
-  border-top:1px solid #324459;
-  color:#d3deed;
+  background:var(--panel);
+  border-top:1px solid var(--border);
+  color:var(--text);
   max-width:100%;
   overflow:auto;
 }
 
 .expandedUrl {
   font-size: 14px;
-  color: #75cfff;
+  color: var(--accent);
   word-break: break-all;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   line-height: 1.5;
 }
 
@@ -27,17 +27,17 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  color: #ccdbec;
+  font-size: var(--body);
+  color: var(--text);
   padding-right: 20px;
 }
 
 .metaLabel {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--small);
+  font-weight: var(--semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #9fb1c9;
+  color: var(--secondary);
 }
 
 .sourceSection {
@@ -49,11 +49,11 @@
 }
 
 .sourceLabel {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--caption);
+  font-weight: var(--semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #9fb1c9;
+  color: var(--secondary);
 }
 
 .sourceLocation {
@@ -63,33 +63,33 @@
   gap: 0;
   padding: 3px 6px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #75beff;
+  color: var(--info);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--small);
   line-height: 1.4;
   cursor: pointer;
 }
 
 .sourceLocation:hover {
-  background: rgba(117, 190, 255, 0.1);
+  background: var(--info-bg);
   text-decoration: underline;
 }
 
 .sourceLocation:focus-visible {
   outline: none;
-  border-color: #75beff;
-  box-shadow: 0 0 0 2px rgba(117, 190, 255, 0.25);
+  border-color: var(--info);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--info) 35%, transparent);
 }
 
 .sourceFunction {
-  color: #9cdcfe;
+  color: var(--info);
 }
 
 .sourceOpenIcon {
   margin-left: 6px;
-  color: #75beff;
+  color: var(--info);
   text-decoration: none;
 }
 
@@ -97,8 +97,8 @@
   flex-wrap:wrap;
   display: flex;
   align-items: center;
-  gap: 0;
-  border-bottom: 1px solid hsl(204, 4.8%, 18.5%);
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
   margin-bottom: 14px;
 }
 
@@ -108,30 +108,30 @@
 
 .tab {
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--body);
   font-family: inherit;
   font-weight: 400;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: #9fb1c9;
+  color: var(--secondary);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--fast), border-color var(--fast);
   margin-bottom: -1px;
 }
 .tab:hover {
-  color: #ccdbec;
+  color: var(--text);
 }
 .tabActive {
-  color: #ccdbec;
-  border-bottom-color: #75cfff;
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 .viewToggle {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #2e2e2e;
-  border-radius: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   overflow: hidden;
   margin-right: 8px;
 }
@@ -139,17 +139,17 @@
 .viewToggleBtn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   padding: 3px 10px;
-  font-size: 12px;
+  font-size: var(--small);
   font-family: inherit;
-  color: #9fb1c9;
+  color: var(--secondary);
   background: transparent;
   border: none;
-  border-right: 1px solid #2e2e2e;
+  border-right: 1px solid var(--line);
   cursor: pointer;
   line-height: 1.6;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--fast), background var(--fast);
   white-space: nowrap;
 }
 
@@ -158,13 +158,13 @@
 }
 
 .viewToggleBtn:hover {
-  color: #ccdbec;
-  background: #252525;
+  color: var(--text);
+  background: var(--surface);
 }
 
 .viewToggleBtnActive {
-  color: #75cfff;
-  background: rgba(117, 135, 166, 0.1);
+  color: var(--accent);
+  background: var(--info-bg);
 }
 
 .htmlPreviewIframe {
@@ -172,28 +172,34 @@
   width: 100%;
   height: 500px;
   border: none;
-  border-radius: 4px;
-  background: #fff;
+  border-radius: var(--radius-sm);
+  background: var(--heading);
 }
 
 .tabContent {
   font-size: 14px;
-  color: #ccdbec;
+  color: var(--text);
   line-height: 1.5;
 }
 
 .noData {
-  font-size: 13px;
-  color: #9fb1c9;
+  font-size: var(--body);
+  color: var(--secondary);
   font-style: italic;
 }
 
 .connId {
-  font-family: monospace;
-  font-size: 11px;
-  color: #9b859d;
-  background: rgba(155, 133, 157, 0.12);
+  font-family: var(--mono);
+  font-size: var(--caption);
+  color: var(--purple);
+  background: var(--purple-bg);
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   letter-spacing: 0.5px;
+}
+
+@media (max-width: 520px) {
+  .tab { font-size: var(--small); padding: 7px 3px; }
+  .tabBarSpacer { flex-basis: 100%; height: 0; }
+  .metaItem { padding-right: var(--space-3); }
 }

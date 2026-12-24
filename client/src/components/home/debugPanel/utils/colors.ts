@@ -5,28 +5,28 @@ export function getMethodColor(method = "", isError = false): string {
   return (
     (
       {
-        GET: isError ? "#f00" : "#cf6a4c",
-        POST: isError ? "#f00" : "#8f9d6a",
-        PUT: isError ? "#f00" : "#cda869",
-        PATCH: isError ? "#f00" : "#9b859d",
-        DELETE: isError ? "#f00" : "#cf6a4c",
+        GET: isError ? "var(--error)" : "var(--info)",
+        POST: isError ? "var(--error)" : "var(--success)",
+        PUT: isError ? "var(--error)" : "var(--warning)",
+        PATCH: isError ? "var(--error)" : "var(--purple)",
+        DELETE: "var(--error)",
       } as Record<string, string>
-    )[method.toUpperCase()] ?? "#838184"
+    )[method.toUpperCase()] ?? "var(--muted)"
   );
 }
 
 export function getStatusColor(status?: number): string {
-  if (!status) return "#838184";
-  if (status >= 200 && status < 300) return "#68dcaf";
-  if (status >= 400) return "#ff96aa";
-  return "#cda869";
+  if (!status) return "var(--muted)";
+  if (status >= 200 && status < 300) return "var(--success)";
+  if (status >= 400) return "var(--error)";
+  return "var(--warning)";
 }
 
 export function getTitleColor(event: DebugEvent): string {
   if (event.type === "console") {
-    if (event.level === "warn") return "#cda869";
-    if (event.level === "error") return "#ff96aa";
-    return "#7587a6";
+    if (event.level === "warn") return "var(--warning)";
+    if (event.level === "error") return "var(--error)";
+    return "var(--accent)";
   }
   if (event.type === "network") {
     return getMethodColor(
@@ -34,7 +34,7 @@ export function getTitleColor(event: DebugEvent): string {
       event.state === "error" || (event.status != null && event.status >= 400),
     );
   }
-  return "#7587a6";
+  return "var(--accent)";
 }
 
 export function getTitle(event: DebugEvent): string {

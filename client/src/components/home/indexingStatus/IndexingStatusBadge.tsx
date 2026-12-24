@@ -35,17 +35,17 @@ function getOverallLabel(status: ProjectIndexingOverallStatus): string {
 function getDotColor(status: ProjectIndexingOverallStatus): string {
   switch (status) {
     case "ready":
-      return "#4ade80";
+      return "var(--success)";
     case "indexing":
     case "updating":
     case "initializing":
-      return "#60a5fa";
+      return "var(--info)";
     case "stale":
     case "partially_ready":
-      return "#fbbf24";
+      return "var(--warning)";
     case "failed":
     case "stopped":
-      return "#f87171";
+      return "var(--error)";
   }
 }
 

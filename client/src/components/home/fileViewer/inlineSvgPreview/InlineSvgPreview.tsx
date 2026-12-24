@@ -53,11 +53,12 @@ export const InlineSvgPreview = ({
     <div className={styles.wrapper}>
       {onBgChange && (
         <div className={styles.bgBar}>
-          <span className={styles.bgLabel}>Фон:</span>
+          <span className={styles.bgLabel}>Background</span>
           {BG_OPTIONS.map(({ key, label }) => (
             <button
               key={key}
               title={label}
+              aria-pressed={bg === key}
               className={[
                 styles.bgBtn,
                 BG_CLASS[key],

@@ -1,19 +1,109 @@
-.container,.leftSlot,.rightSlot,.agentActive,.statusBadge {display:flex;align-items:center;gap:10px}
-.container {flex:none;min-height:54px;padding:8px 18px;border-bottom:1px solid #293648;background:#0e1520;color:#eff6ff;font:13px system-ui}
-.leftSlot strong {font-size:16px;letter-spacing:-.5px;margin-right:10px}
-.leftSlot img {border-radius:8px}
-.title {flex:1;min-width:0;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:none;color:#d7e3f7;font-weight:600}
-.rightSlot {margin-left:auto}
-.addAgentBtn,.skillsBadgeBtn,.removeAgentBtn {background:#18293d;color:#a5daff;border:1px solid #355573;border-radius:7px;font:550 12px system-ui;cursor:pointer;min-height:32px;padding:0 11px}
-.removeAgentBtn {width:32px;padding:0;font-size:19px;color:#ffabb3;background:transparent;border-color:#493442}
-.container button:hover {filter:brightness(1.23)}
-.statusBadge {font-size:12px;color:#c0ccdf;gap:6px}
-@media(max-width:1000px){.leftSlot [data-testid="indexing-notification"] {display:none}}
-@media(max-width:710px){
- .container {padding:7px 10px;min-height:46px;flex-wrap:wrap;gap:6px}
- .leftSlot,.rightSlot,.agentActive {gap:5px}
- .leftSlot strong,.statusText {display:none}
- .leftSlot img {width:27px;height:27px}
- .addAgentBtn,.skillsBadgeBtn {padding:0 7px}
+.container,
+.leftSlot,
+.rightSlot,
+.agentActive,
+.statusBadge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-@media(max-width:500px){.title{display:none}}
+.container {
+  flex: none;
+  min-height: 54px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--inset);
+  color: var(--heading);
+  font: var(--body) var(--sans);
+}
+.leftSlot strong {
+  font-size: var(--title);
+  letter-spacing: -0.5px;
+  margin-right: 10px;
+}
+.leftSlot img {
+  border-radius: var(--radius);
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  background: none;
+  color: var(--heading);
+  font-weight: var(--semibold);
+}
+.rightSlot {
+  margin-left: auto;
+}
+.addAgentBtn,
+.skillsBadgeBtn,
+.removeAgentBtn {
+  background: var(--selected);
+  color: var(--info);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: var(--semibold) var(--small) var(--sans);
+  cursor: pointer;
+  min-height: var(--control-height);
+  padding: 0 11px;
+}
+.removeAgentBtn {
+  width: 32px;
+  padding: 0;
+  font-size: 19px;
+  color: var(--error);
+  background: transparent;
+  border-color: var(--border);
+}
+.addAgentBtn:hover,
+.skillsBadgeBtn:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+}
+.removeAgentBtn:hover {
+  background: var(--error-bg);
+  border-color: var(--error);
+}
+.statusBadge {
+  font-size: var(--small);
+  color: var(--text);
+  gap: 6px;
+}
+@media (max-width: 1000px) {
+  .leftSlot [data-testid="indexing-notification"] {
+    display: none;
+  }
+}
+@media (max-width: 710px) {
+  .container {
+    padding: 7px 10px;
+    min-height: 46px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .leftSlot,
+  .rightSlot,
+  .agentActive {
+    gap: 5px;
+  }
+  .leftSlot strong,
+  .statusText {
+    display: none;
+  }
+  .leftSlot img {
+    width: 27px;
+    height: 27px;
+  }
+  .addAgentBtn,
+  .skillsBadgeBtn {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 500px) {
+  .title {
+    display: none;
+  }
+}

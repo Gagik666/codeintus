@@ -1,3 +1,4 @@
+import { IntegrationDialog } from "../IntegrationDialog";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "../../../redux/Store";
@@ -22,10 +23,10 @@ interface IAddAgentModalProps {
 }
 
 const FEATURES = [
-  { label: "console.log / info / warn / error",    color: "#4a9eff" },
-  { label: "fetch  (web & React Native)",           color: "#34d399" },
-  { label: "XMLHttpRequest",                        color: "#34d399" },
-  { label: "axios  (via XHR / fetch interception)", color: "#34d399" },
+  { label: "console.log / info / warn / error",    color: "var(--accent)" },
+  { label: "fetch  (web & React Native)",           color: "var(--success)" },
+  { label: "XMLHttpRequest",                        color: "var(--success)" },
+  { label: "axios  (via XHR / fetch interception)", color: "var(--success)" },
 ];
 
 const CLIENT_LABELS: Record<SupportedSkillClient, string> = {
@@ -198,17 +199,16 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
         }));
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()} data-testid="add-agent-modal">
+    <IntegrationDialog onClose={onClose} testId="add-agent-modal">
         <div className={styles.header}>
           <div className={styles.iconWrap}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-              stroke="#4a9eff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
           </div>
           <div>
-            <div className={styles.title}>Add CodeIntus Integrations</div>
+            <div id="integration-title" className={styles.title}>Add CodeIntus Integrations</div>
             <div className={styles.subtitle}>Runtime Debug Agent &amp; Portable AI Agent Skills</div>
           </div>
         </div>
@@ -245,7 +245,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
           {/* Component 2: AI Agent Skills */}
           <div className={styles.componentCard}>
             <div className={styles.componentHeader}>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: "#e2e4ea" }}>
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text)" }}>
                 CodeIntus AI Agent Skill
               </span>
               <span className={styles.badgeHint}>
@@ -379,7 +379,6 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
             {loading ? "Installing…" : "Install Selected"}
           </button>
         </div>
-      </div>
-    </div>
+    </IntegrationDialog>
   );
 };

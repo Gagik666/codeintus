@@ -151,6 +151,7 @@ export const NetworkExpanded = ({
         {NET_TABS.map((t) => (
           <button
             key={t.key}
+            aria-pressed={tab === t.key}
             className={`${styles.tab} ${tab === t.key ? styles.tabActive : ""}`}
             onClick={(e) => {
               e.stopPropagation();

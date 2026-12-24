@@ -3,7 +3,7 @@ interface IGraphIconProps {
   size?: number | string;
 }
 
-export const GraphIcon = ({ color = "#fff", size = 22 }: IGraphIconProps) => (
+export const GraphIcon = ({ color = "var(--heading)", size = 22 }: IGraphIconProps) => (
   <svg
     width={size}
     height={size}

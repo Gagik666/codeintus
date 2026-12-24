@@ -1,3 +1,4 @@
+import { readPalette } from "../../../../../constants/colors/palette";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react";
 import type { GraphEdge, GraphNode, GraphNodeType, GraphUnresolvedDependencyRecord } from "../../../../../axios/graph/graphApi";
 import type { GraphPosition } from "../../../../../redux/graphSlice/GraphSlice";
@@ -34,75 +35,48 @@ interface Viewport {
 const NODE_W = 166;
 const NODE_H = 44;
 
-const NODE_STYLE: Record<
-  GraphNodeType,
-  { fill: string; stroke: string; badge: string; text: string; accent: string }
-> = {
-  project: {
-    fill: "#242c3a",
-    stroke: "#7587a6",
-    badge: "PRJ",
-    text: "#edf2ff",
-    accent: "#7587a6",
-  },
-  directory: {
-    fill: "#2b261d",
-    stroke: "#cda869",
-    badge: "DIR",
-    text: "#f7ecd2",
-    accent: "#cda869",
-  },
-  file: {
-    fill: "#1f2720",
-    stroke: "#8f9d6a",
-    badge: "FILE",
-    text: "#eef5e6",
-    accent: "#8f9d6a",
-  },
-  symbol: {
-    fill: "#28212e",
-    stroke: "#9b859d",
-    badge: "SYM",
-    text: "#f4ecff",
-    accent: "#9b859d",
-  },
-  external_package: {
-    fill: "#2d201c",
-    stroke: "#cf6a4c",
-    badge: "PKG",
-    text: "#ffeae4",
-    accent: "#cf6a4c",
-  },
-};
+function graphTheme() {
+  const colors = readPalette();
+  const node = (badge: string, fill: string, accent: string) =>
+    ({ badge, fill, accent, stroke: accent, text: colors.text });
+  const nodes: Record<GraphNodeType, ReturnType<typeof node>> = {
+    project: node("PRJ", colors.infoBg, colors.info),
+    directory: node("DIR", colors.warningBg, colors.warning),
+    file: node("FILE", colors.successBg, colors.success),
+    symbol: node("SYM", colors.purpleBg, colors.purple),
+    external_package: node("PKG", colors.errorBg, colors.error),
+  };
+  return { ...colors, nodes };
+}
 
-function getEdgeStyle(edge: GraphEdge): { color: string; dashed: number[]; width: number } {
+function getEdgeStyle(edge: GraphEdge, theme: ReturnType<typeof graphTheme>): { color: string; dashed: number[]; width: number } {
   switch (edge.edgeType) {
     case "imports_module":
-      return { color: "#6c9be0", dashed: [], width: 1.5 };
+      return { color: theme.info, dashed: [], width: 1.5 };
     case "reexports_module":
-      return { color: "#5ec2b0", dashed: [5, 4], width: 1.5 };
+      return { color: theme.success, dashed: [5, 4], width: 1.5 };
     case "depends_on_package":
-      return { color: "#cf6a4c", dashed: [6, 3], width: 1.4 };
+      return { color: theme.error, dashed: [6, 3], width: 1.4 };
     case "imports_symbol":
-      return { color: "#b18cd9", dashed: [3, 3], width: 1.4 };
+      return { color: theme.purple, dashed: [3, 3], width: 1.4 };
     case "calls_symbol":
-      return { color: "#d58bd2", dashed: [], width: 1.7 };
+      return { color: theme.graphCall, dashed: [], width: 1.7 };
     case "references_symbol":
-      return { color: "#b18cd9", dashed: [2, 3], width: 1.3 };
+      return { color: theme.purple, dashed: [2, 3], width: 1.3 };
     case "binds_handler":
-      return { color: "#e0a45c", dashed: [5, 3], width: 1.5 };
+      return { color: theme.warning, dashed: [5, 3], width: 1.5 };
     case "renders_component":
-      return { color: "#70c1b3", dashed: [], width: 1.6 };
+      return { color: theme.success, dashed: [], width: 1.6 };
     case "dispatches_thunk":
-      return { color: "#e07878", dashed: [6, 3], width: 1.6 };
+      return { color: theme.error, dashed: [6, 3], width: 1.6 };
     case "unresolved_dependency":
-      return { color: "#f59e0b", dashed: [4, 4], width: 1.6 };
+      return { color: theme.warning, dashed: [4, 4], width: 1.6 };
     case "contains_directory":
     case "contains_file":
     case "declares_symbol":
     case "contains_symbol":
     default:
-      return { color: "#50545d", dashed: [2, 3], width: 1.1 };
+      return { color: theme.border, dashed: [2, 3], width: 1.1 };
   }
 }
 
@@ -193,6 +167,7 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
     },
     ref
   ) {
+    const theme = useMemo(() => graphTheme(), []);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const [viewport, setViewport] = useState<Viewport>({ offsetX: 300, offsetY: 220, scale: 1 });
@@ -227,6 +202,7 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
     });
 
     const tempDragPosRef = useRef<Record<string, GraphPosition>>({});
+    const lastSize = useRef<{ width: number; height: number } | null>(null);
     const autoFitRevisionRef = useRef<number>(0);
 
     const getPos = useCallback(
@@ -369,7 +345,7 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
       ctx.clearRect(0, 0, rect.width, rect.height);
 
       // Subtle coordinate grid
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+      ctx.strokeStyle = theme.grid;
       ctx.lineWidth = 1;
       const gridStep = Math.max(24, 48 * viewport.scale);
       const startX = ((viewport.offsetX % gridStep) + gridStep) % gridStep;
@@ -398,14 +374,14 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
           // Render unresolved dependency warning stub attached to source file node
           const p = getPos(edge.fromNodeId);
           ctx.save();
-          ctx.strokeStyle = "#f59e0b";
+          ctx.strokeStyle = theme.warning;
           ctx.setLineDash([4, 3]);
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(p.x + NODE_W / 2, p.y + 8);
           ctx.lineTo(p.x + NODE_W / 2 + 28, p.y + 18);
           ctx.stroke();
-          ctx.fillStyle = "#f59e0b";
+          ctx.fillStyle = theme.warning;
           ctx.beginPath();
           ctx.arc(p.x + NODE_W / 2 + 30, p.y + 18, 4, 0, Math.PI * 2);
           ctx.fill();
@@ -418,7 +394,7 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
         const isOnPath = pathEdgeIds.has(edge.edgeId);
         const isEdgeHighlighted = isOnPath || highlightedEdgeIds.has(edge.edgeId);
 
-        const st = getEdgeStyle(edge);
+        const st = getEdgeStyle(edge, theme);
         ctx.save();
         if (hasFocusFilter && !isEdgeHighlighted) {
           ctx.globalAlpha = 0.2;
@@ -428,7 +404,7 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
           ctx.globalAlpha = 0.85;
         }
 
-        ctx.strokeStyle = isOnPath ? "#fbbf24" : isEdgeHighlighted ? "#a8c7fa" : st.color;
+        ctx.strokeStyle = isOnPath ? theme.warning : isEdgeHighlighted ? theme.info : st.color;
         ctx.lineWidth = isOnPath ? 2.6 : isEdgeHighlighted ? st.width + 0.7 : st.width;
         ctx.setLineDash(st.dashed);
 
@@ -473,7 +449,7 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
         const pos = getPos(node.nodeId);
         const x = pos.x - NODE_W / 2;
         const y = pos.y - NODE_H / 2;
-        const palette = NODE_STYLE[node.nodeType] ?? NODE_STYLE.file;
+        const palette = theme.nodes[node.nodeType] ?? theme.nodes.file;
         const isSelected = node.nodeId === selectedNodeId;
         const isOnPath = pathNodeIds.has(node.nodeId);
         const isProminent =
@@ -492,40 +468,40 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
         ctx.fill();
 
         ctx.lineWidth = isSelected ? 2.5 : isOnPath ? 2.2 : 1.3;
-        ctx.strokeStyle = isSelected ? "#60a5fa" : isOnPath ? "#fbbf24" : palette.stroke;
+        ctx.strokeStyle = isSelected ? theme.accent : isOnPath ? theme.warning : palette.stroke;
         ctx.stroke();
 
         if (node.nodeType === "project") {
           drawRoundedRect(ctx, x - 3, y - 3, NODE_W + 6, NODE_H + 6, 12);
-          ctx.strokeStyle = "rgba(117, 135, 166, 0.45)";
+          ctx.strokeStyle = theme.border;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
 
         // Left accent badge
         ctx.fillStyle = palette.accent;
-        ctx.font = "600 9px 'Fira Code', monospace";
+        ctx.font = `600 10px ${theme.mono}`;
         ctx.fillText(palette.badge, x + 10, y + 15);
 
         if (expandedNodeIds[node.nodeId]) {
-          ctx.fillStyle = "#8f9d6a";
+          ctx.fillStyle = theme.success;
           ctx.fillText("●", x + NODE_W - 14, y + 14);
         }
 
         if (unresolvedCount > 0) {
-          ctx.fillStyle = "#f59e0b";
+          ctx.fillStyle = theme.warning;
           ctx.fillText(`!${unresolvedCount}`, x + NODE_W - 28, y + 15);
         }
 
         // Primary label
         ctx.fillStyle = palette.text;
-        ctx.font = "600 11px 'Fira Code', sans-serif";
+        ctx.font = `600 12px ${theme.sans}`;
         ctx.fillText(truncateText(ctx, node.label, NODE_W - 20), x + 10, y + 30);
 
         // Secondary hint at readable zoom
         if (viewport.scale >= 0.75 && node.relativePath && node.nodeType !== "directory") {
-          ctx.fillStyle = "#838184";
-          ctx.font = "400 9px 'Fira Code', monospace";
+          ctx.fillStyle = theme.muted;
+          ctx.font = `400 10px ${theme.mono}`;
           const sub = node.symbolKind ? `${node.symbolKind}` : node.relativePath;
           ctx.fillText(truncateText(ctx, sub, NODE_W - 52), x + 42, y + 15);
         }
@@ -546,6 +522,7 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
       expandedNodeIds,
       unresolvedByImporterId,
       edgeCurveMap,
+      theme,
       getPos,
     ]);
 
@@ -557,8 +534,21 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
     useEffect(() => {
       const el = containerRef.current;
       if (!el || typeof ResizeObserver === "undefined") return;
-      const obs = new ResizeObserver(() => {
-        drawFrame();
+      const obs = new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        if (!width || !height) return;
+        const previous = lastSize.current;
+        lastSize.current = { width, height };
+        // Preserve the user's graph center and zoom as the side panels reflow.
+        if (previous && (previous.width !== width || previous.height !== height)) {
+          setViewport(current => ({
+            ...current,
+            offsetX: current.offsetX + (width - previous.width) / 2,
+            offsetY: current.offsetY + (height - previous.height) / 2,
+          }));
+        } else {
+          drawFrame();
+        }
       });
       obs.observe(el);
       return () => obs.disconnect();
@@ -740,28 +730,26 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
 
         {hoverInfo && (
           <div
+            role="tooltip"
             style={{
               position: "absolute",
               left: hoverInfo.x,
               top: hoverInfo.y,
-              background: "#161618",
-              border: "1px solid #3a3d45",
-              borderRadius: 5,
-              padding: "5px 8px",
               pointerEvents: "none",
               zIndex: 25,
-              fontSize: 10,
-              maxWidth: 240,
+              fontSize: "var(--caption)",
+              maxWidth: 200,
+              overflowWrap: "anywhere",
             }}
           >
-            <div style={{ fontWeight: 600, color: "#ececec" }}>{hoverInfo.title}</div>
-            <div style={{ color: "#8d8d8d", overflowWrap: "anywhere" }}>{hoverInfo.subtitle}</div>
+            <div style={{ fontWeight: 600, color: theme.text }}>{hoverInfo.title}</div>
+            <div style={{ color: theme.muted, overflowWrap: "anywhere" }}>{hoverInfo.subtitle}</div>
           </div>
         )}
 
         <div className={styles.legendCard}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-            <strong style={{ color: "#dcdcdc", fontSize: 10 }}>Legend</strong>
+            <strong style={{ color: theme.text, fontSize: "var(--caption)" }}>Legend</strong>
             <button
               type="button"
               className={styles.btn}
@@ -774,17 +762,17 @@ export const ProjectGraphCanvas = forwardRef<ProjectGraphCanvasHandle, ProjectGr
           {legendOpen && (
             <>
               <div className={styles.legendRow}>
-                <span><i className={styles.legendDot} style={{ background: "#7587a6" }} />Project</span>
-                <span><i className={styles.legendDot} style={{ background: "#cda869" }} />Dir</span>
-                <span><i className={styles.legendDot} style={{ background: "#8f9d6a" }} />File</span>
-                <span><i className={styles.legendDot} style={{ background: "#9b859d", borderRadius: 9 }} />Symbol</span>
-                <span><i className={styles.legendDot} style={{ background: "#cf6a4c" }} />Pkg</span>
+                <span><i className={styles.legendDot} style={{ background: theme.info }} />Project</span>
+                <span><i className={styles.legendDot} style={{ background: theme.warning }} />Dir</span>
+                <span><i className={styles.legendDot} style={{ background: theme.success }} />File</span>
+                <span><i className={styles.legendDot} style={{ background: theme.purple, borderRadius: 9 }} />Symbol</span>
+                <span><i className={styles.legendDot} style={{ background: theme.error }} />Pkg</span>
               </div>
-              <div className={styles.legendRow} style={{ color: "#909090" }}>
+              <div className={styles.legendRow} style={{ color: theme.muted }}>
                 <span>― Import</span>
                 <span>╌ Re-export</span>
                 <span>┄ Structural</span>
-                <span style={{ color: "#f59e0b" }}>! Unresolved</span>
+                <span style={{ color: theme.warning }}>! Unresolved</span>
               </div>
             </>
           )}

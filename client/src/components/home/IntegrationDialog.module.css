@@ -1,0 +1,30 @@
+.dialog {
+  margin: auto;
+  width: min(490px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.dialog::backdrop {
+  background: var(--scrim);
+}
+.content {
+  padding: clamp(12px, 3vw, 20px);
+  overflow-wrap: anywhere;
+}
+.dialog input {
+  flex-shrink: 0;
+}
+.dialog label:hover {
+  color: var(--heading);
+}
+.dialog button {
+  min-height: var(--control-height);
+}
+.dialog button:enabled:hover {
+  border-color: var(--accent);
+}

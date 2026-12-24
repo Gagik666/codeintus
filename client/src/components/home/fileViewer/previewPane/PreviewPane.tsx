@@ -60,7 +60,7 @@ export const PreviewPane = ({ filePath, source = "" }: IPreviewPaneProps) => {
 
   if (kind === "component") {
     return (
-      <Suspense fallback={<div className={styles.center}>Загрузка превью...</div>}>
+      <Suspense fallback={<div className={styles.center}>Loading preview…</div>}>
         <LazyComponentPreview filePath={filePath} source={source} />
       </Suspense>
     );
@@ -69,7 +69,7 @@ export const PreviewPane = ({ filePath, source = "" }: IPreviewPaneProps) => {
   // kind === "none"
   return (
     <div className={styles.unavailable}>
-      Preview недоступен для этого типа файла
+      No preview available for this file type.
     </div>
   );
 };

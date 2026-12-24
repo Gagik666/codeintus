@@ -6,26 +6,26 @@
   height: 100%;
   min-height: 160px;
   padding: 40px 20px;
-  gap: 12px;
+  gap: var(--space-3);
   user-select: none;
 }
 
 .emptyIcon {
-  color: #90a6c1;
-  margin-bottom: 8px;
+  color: var(--info);
+  margin-bottom: var(--space-2);
 }
 
 .emptyTitle {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #e3ecf8;
+  font-size: var(--title);
+  font-weight: var(--semibold);
+  color: var(--heading);
 }
 
 .emptySubtitle {
   margin: 0;
-  font-size: 14px;
-  color: #90a6c1;
+  font-size: var(--body);
+  color: var(--muted);
   text-align: center;
   line-height: 1.6;
 }

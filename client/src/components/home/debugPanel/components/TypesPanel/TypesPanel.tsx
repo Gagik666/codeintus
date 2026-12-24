@@ -16,7 +16,7 @@ const MONACO_OPTIONS = {
   scrollBeyondLastLine: false,
   fontSize: 13,
   lineHeight: 22,
-  fontFamily: '"Fira Code", "SF Mono", "Consolas", monospace',
+  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
   fontLigatures: true,
   readOnly: false,
   wordWrap: "on" as const,
@@ -112,7 +112,7 @@ export const TypesPanel = ({ code = "", initialTab = "generated", onClose }: Typ
 
   return (
     <div className={styles.overlay}>
-      <div className={styles.panel} ref={panelRef} style={{ width: panelWidth }}>
+      <div role="region" aria-label="TypeScript types" className={styles.panel} ref={panelRef} style={{ width: panelWidth }}>
         {/* Resize handle */}
         <div className={styles.resizeHandle} onMouseDown={handleResizeMouseDown} />
         <div className={styles.header}>
@@ -159,6 +159,7 @@ export const TypesPanel = ({ code = "", initialTab = "generated", onClose }: Typ
           {initialTab !== "custom" && (
             <button
               className={`${styles.tab} ${activeTab === "generated" ? styles.tabActive : ""}`}
+              aria-pressed={activeTab === "generated"}
               onClick={() => setActiveTab("generated")}
             >
               Generated
@@ -166,6 +167,7 @@ export const TypesPanel = ({ code = "", initialTab = "generated", onClose }: Typ
           )}
           <button
             className={`${styles.tab} ${activeTab === "custom" ? styles.tabActive : ""}`}
+            aria-pressed={activeTab === "custom"}
             onClick={() => setActiveTab("custom")}
           >
             Custom JSON
@@ -178,7 +180,6 @@ export const TypesPanel = ({ code = "", initialTab = "generated", onClose }: Typ
             <LazyEditor
               language="typescript"
               value={generatedValue}
-              theme="vs-dark"
               options={MONACO_OPTIONS}
               onChange={(val: string | undefined) => setGeneratedValue(val ?? "")}
             />
@@ -192,7 +193,6 @@ export const TypesPanel = ({ code = "", initialTab = "generated", onClose }: Typ
                 <LazyEditor
                   language="json"
                   value={customJson}
-                  theme="vs-dark"
                   options={MONACO_OPTIONS}
                   onChange={(val: string | undefined) => {
                     setCustomJson(val ?? "");
@@ -222,7 +222,6 @@ export const TypesPanel = ({ code = "", initialTab = "generated", onClose }: Typ
                   <LazyEditor
                     language="typescript"
                     value={customResult}
-                    theme="vs-dark"
                     options={MONACO_OPTIONS}
                     onChange={(val: string | undefined) => setCustomResult(val ?? "")}
                   />

@@ -1,0 +1,16 @@
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  margin-bottom: var(--space-1);
+  font-size: var(--small);
+  font-family: inherit;
+  font-weight: var(--medium);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: color var(--fast), border-color var(--fast), background var(--fast);
+  white-space: nowrap;
+}

@@ -1,12 +1,12 @@
 .headersTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--body);
   font-family: inherit;
 }
 
 .headersTable tr {
-  border-bottom: 1px solid hsl(204, 4.8%, 16.5%);
+  border-bottom: 1px solid var(--line);
 }
 .headersTable tr:last-child {
   border-bottom: none;
@@ -14,8 +14,8 @@
 
 .headerKey {
   padding: 5px 14px 5px 0;
-  color: #7587a6;
-  font-weight: 600;
+  color: var(--accent);
+  font-weight: var(--semibold);
   white-space: nowrap;
   vertical-align: top;
   width: 35%;
@@ -23,13 +23,13 @@
 
 .headerVal {
   padding: 5px 0;
-  color: #a7a7a7;
+  color: var(--secondary);
   word-break: break-all;
   line-height: 1.4;
 }
 
 .noData {
-  font-size: 13px;
-  color: #464b50;
+  font-size: var(--body);
+  color: var(--muted);
   font-style: italic;
 }

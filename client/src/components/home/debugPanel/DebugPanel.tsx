@@ -159,8 +159,8 @@ export const DebugPanel = ({ expansion: externalExpansion }: DebugPanelProps = {
           onChange={(e) => setSearchQuery(e.target.value)} />}
         {filter !== "seo" && <div className={styles.headerActions}>
           <button
-            className={`${styles.iconBtn} ${styles.typesBtn} ${typesOpen ? styles.typesBtnActive : ""}`}
-            aria-label="Open Types panel" title="Open Types panel"
+            className={`${styles.iconBtn} ${typesOpen ? styles.typesBtnActive : ""}`}
+            aria-expanded={typesOpen} aria-label="Open Types panel" title="Open Types panel"
             onClick={() => setTypesOpen((v) => !v)}
           >
             <svg

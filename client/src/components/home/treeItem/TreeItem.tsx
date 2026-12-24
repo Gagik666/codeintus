@@ -65,7 +65,7 @@ export const TreeItem = ({
     onFileClick?.({ name, path, type, gitStatus, children });
   };
 
-  const rowStyle = { ["--depth" as any]: depth } as CSSProperties;
+  const rowStyle = { "--depth": depth } as CSSProperties;
 
   const rowClass = [
     styles.row,
@@ -83,16 +83,29 @@ export const TreeItem = ({
 
   return (
     <div className={styles.item}>
-      <div className={rowClass} style={rowStyle} onClick={handleClick}>
-        <span className={styles.caret}>
+      <button
+        type="button"
+        className={rowClass}
+        style={rowStyle}
+        onClick={handleClick}
+        title={path}
+        aria-expanded={isFolder && hasChildren ? open : undefined}
+        aria-current={isSelected ? "true" : undefined}
+      >
+        <span aria-hidden="true" className={styles.caret}>
           {isFolder ? (open ? "▾" : "▸") : ""}
         </span>
-        <span className={styles.icon}>{isFolder ? "📂" : "📄"}</span>
+        <svg className={styles.icon} aria-hidden="true" viewBox="0 0 20 20" fill="none"
+          stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+          <path d={isFolder
+            ? "M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"
+            : "M4 2h7l5 5v11H4z M11 2v5h5 M7 11h6 M7 14h4"} />
+        </svg>
         <span className={nameClass}>{name}</span>
         {badgeLabel && (
-          <span className={badgeClass}>{badgeLabel}</span>
+          <span className={badgeClass} aria-label={gitStatus}>{badgeLabel}</span>
         )}
-      </div>
+      </button>
       {isFolder && open && hasChildren ? (
         <div className={styles.children}>
           {children!.map((child) => (
@@ -108,7 +121,7 @@ export const TreeItem = ({
       ) : null}
       {isFolder && open && !hasChildren ? (
         <div className={styles.emptyFolder} style={rowStyle}>
-          Пусто
+          Empty
         </div>
       ) : null}
     </div>

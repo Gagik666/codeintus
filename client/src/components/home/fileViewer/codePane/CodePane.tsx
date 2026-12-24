@@ -66,18 +66,17 @@ export const CodePane = ({
         path={filePath}
         language={language}
         value={content}
-        theme="vs-dark"
         fallbackHeight="100%"
         onMount={handleMount}
         loading={
           <div className={styles.loading} style={{ color: COLORS.secondaryText }}>
-            Загрузка редактора...
+            Loading editor…
           </div>
         }
         options={{
           readOnly: true,
           minimap: { enabled: !compact },
-          fontSize: 14,
+          fontSize: 13,
           wordWrap: "on",
           automaticLayout: true,
           scrollBeyondLastLine: false,

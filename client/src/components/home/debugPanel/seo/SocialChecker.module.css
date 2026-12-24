@@ -1,13 +1,10 @@
 .screen {
   height: 100dvh;
   overflow: auto;
-  background: #131518;
-  color: #dae0e8;
+  background: var(--canvas);
+  color: var(--text);
   font:
-    14px/1.45 -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+    var(--body)/1.45 var(--sans);
   color-scheme: dark;
 }
 .screen header {
@@ -15,47 +12,48 @@
   align-items: center;
   gap: 14px;
   padding: 14px 24px;
-  background: #191c20;
-  border-bottom: 1px solid #303339;
-  color: #adb5c1;
-  font-size: 13px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  color: var(--secondary);
+  font-size: var(--body);
 }
 .screen header strong {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #f2f5f8;
+  color: var(--heading);
   font-size: 15px;
   letter-spacing: -0.4px;
 }
 .screen header span {
-  color: #656f7b;
+  color: var(--muted);
 }
 .screen header a {
+  white-space: nowrap;
   margin-left: auto;
 }
 .screen main {
   max-width: 1152px;
   margin: auto;
-  padding: 38px 30px;
+  padding: 24px;
 }
 .screen h1 {
-  font-size: 27px;
+  font-size: 22px;
   letter-spacing: -0.9px;
   margin: 0 0 20px;
-  color: #f2f5f8;
-  font-weight: 630;
+  color: var(--heading);
+  font-weight: var(--semibold);
 }
 .screen form {
   display: flex;
   gap: 10px;
 }
 .screen :is(input, button, select) {
-  border: 1px solid #3a4049;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   color: inherit;
   font: inherit;
-  background: #20242a;
+  background: var(--surface);
   cursor: pointer;
   padding: 6px 12px;
 }
@@ -63,26 +61,27 @@
   cursor: text;
   min-width: 0;
   flex: 1;
-  background: #1b1e23;
+  background: var(--surface);
   padding: 12px 15px;
 }
 .screen :focus-visible {
-  outline: 2px solid #7ab6fc;
+  outline: 2px solid var(--info);
   outline-offset: 2px;
 }
 .screen form button {
-  color: #0b1d32;
-  background: #8bc1ff;
+  color: var(--inset);
+  background: var(--accent);
   border: 0;
-  font-weight: 600;
+  font-weight: var(--semibold);
   padding: 0 24px;
 }
 .screen button:hover {
-  filter: brightness(1.15);
-  color: white;
+  background: var(--hover);
+  color: var(--heading);
 }
 .screen form button:hover {
-  color: #102032;
+  background: var(--accent-hover);
+  color: var(--inset);
 }
 .screen button:disabled {
   opacity: 0.6;
@@ -92,20 +91,20 @@
   display: flex;
   flex-wrap: wrap;
   margin: 21px 0 22px;
-  border-bottom: 1px solid #343941;
-  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  gap: var(--space-1);
 }
 .screen nav button {
   background: transparent;
   border: none;
   border-radius: 0;
   border-bottom: 2px solid transparent;
-  color: #a4aebc;
+  color: var(--secondary);
   padding: 10px 15px;
 }
 .screen nav button[aria-pressed="true"] {
-  border-color: #87bfff;
-  color: #9bcaff;
+  border-color: var(--info);
+  color: var(--info);
 }
 .grid {
   display: grid;
@@ -115,16 +114,16 @@
 .grid aside {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .panel,
 .empty {
-  background: #1c1f24;
-  border: 1px solid #323740;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--body);
   overflow-wrap: anywhere;
 }
 .panel h2,
@@ -133,13 +132,13 @@
   align-items: center;
   justify-content: space-between;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: var(--semibold);
   padding: 0 18px;
   min-height: 54px;
   margin: 0;
 }
 .panel :is(select, button) {
-  font-size: 12px;
+  font-size: var(--small);
   font-weight: 400;
 }
 .stage {
@@ -149,14 +148,14 @@
   min-height: 350px;
   grid-template-columns: minmax(0, 1fr);
   background:
-    radial-gradient(#30353d 0.7px, transparent 1px) 0 0/14px 14px,
-    #14171b;
+    radial-gradient(var(--hover) 0.7px, transparent 1px) 0 0/14px 14px,
+    var(--panel);
 }
 .panel footer,
 .panel > span {
   display: block;
-  font-size: 12px;
-  color: #a6afbd;
+  font-size: var(--small);
+  color: var(--secondary);
   padding: 13px 18px;
 }
 .panel dl {
@@ -170,46 +169,45 @@
   padding: 6px 0;
 }
 .panel dt {
-  color: #a7b2c1;
+  color: var(--secondary);
 }
 .panel dd {
   text-align: right;
   margin: 0;
   font:
-    12px/1.6 ui-monospace,
-    monospace;
+    var(--small)/1.6 var(--mono);
 }
 .ok {
-  color: #88d9ae;
+  color: var(--success);
 }
 .warn {
-  color: #fac080;
+  color: var(--warning);
 }
 .panel details {
-  border-top: 1px solid #333841;
+  border-top: 1px solid var(--border);
 }
 .panel summary {
   cursor: pointer;
   padding: 11px 18px;
 }
 .panel summary:hover {
-  background: #23272d;
+  background: var(--control);
 }
 .panel summary span {
   margin-right: 9px;
 }
 .panel p {
   padding: 0 18px 13px;
-  color: #b0b8c6;
+  color: var(--secondary);
   margin: 0;
 }
 .screen a {
-  color: #92c6ff;
+  color: var(--info);
 }
 .empty {
   text-align: center;
-  padding: 70px 18px;
-  color: #adb7c6;
+  padding: 36px 18px;
+  color: var(--secondary);
 }
 @media (max-width: 850px) {
   .grid {
@@ -222,8 +220,8 @@
     padding: 9px;
   }
   .screen header {
-    padding: 12px;
-    gap: 8px;
+    padding: var(--space-3);
+    gap: var(--space-2);
   }
   .stage {
     padding: 18px 10px;
@@ -232,4 +230,12 @@
   .screen form button {
     padding: 0 12px;
   }
+}
+
+@media (max-width: 480px) {
+  .screen header { flex-wrap: wrap; font-size: var(--small); }
+  .screen header span { display: none; }
+  .screen header strong { font-size: var(--body); }
+  .screen nav { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .screen nav button { padding: 8px 3px; }
 }

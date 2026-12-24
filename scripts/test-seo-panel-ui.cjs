@@ -9,6 +9,7 @@ const { chromium } = require("playwright");
 async function main() {
   const output = await build({
     stdin: { contents: `
+      import "./src/theme.css";
       import React from "react";
       import { createRoot } from "react-dom/client";
       import { SeoInspector } from "./src/components/home/debugPanel/components/SeoInspector";
@@ -36,7 +37,7 @@ async function main() {
   try {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(),"codeintus-seo-ui-"));
     const page = await browser.newPage();
-    await page.route("http://localhost/", route => route.fulfill({contentType:"text/html",body:"<style>body{margin:0;background:#1e1e1e}main{height:100vh}</style>"}));
+    await page.route("http://localhost/", route => route.fulfill({contentType:"text/html",body:"<style>main{height:100vh}</style>"}));
     await page.goto("http://localhost/");
     await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
     await page.addStyleTag({content:output.outputFiles.find(f=>f.path.endsWith(".css")).text});

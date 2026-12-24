@@ -3,7 +3,7 @@ interface IDebugIconProps {
   size?: number | string;
 }
 
-export const DebugIcon = ({ color = "#fff", size = 20 }: IDebugIconProps) => (
+export const DebugIcon = ({ color = "var(--heading)", size = 20 }: IDebugIconProps) => (
   <svg
     width={size}
     height={size}

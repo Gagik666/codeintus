@@ -1,3 +1,4 @@
+import { IntegrationDialog } from "../IntegrationDialog";
 import { useEffect, useState } from "react";
 import {
   agentApi,
@@ -113,12 +114,11 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()} data-testid="remove-agent-modal">
+    <IntegrationDialog onClose={onClose} testId="remove-agent-modal">
         <div className={styles.header}>
           <div className={styles.iconWrap}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-              stroke="#f87171" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              stroke="var(--error)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="3 6 5 6 21 6"/>
               <path d="M19 6l-1 14H6L5 6"/>
               <path d="M10 11v6M14 11v6"/>
@@ -126,7 +126,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
             </svg>
           </div>
           <div>
-            <div className={styles.title}>Remove CodeIntus Integrations</div>
+            <div id="integration-title" className={styles.title}>Remove CodeIntus Integrations</div>
             <div className={styles.subtitle}>Other user skills and directories remain untouched</div>
           </div>
         </div>
@@ -150,7 +150,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
 
           {installedSkills.length > 0 && (
             <div className={styles.sectionBox}>
-              <div style={{ fontSize: 11, color: "#9ca3af", marginBottom: 8, fontWeight: 600 }}>
+              <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 8, fontWeight: 600 }}>
                 CodeIntus AI Agent Skills
               </div>
               <p>Disconnecting a Skill also revokes tokenless navigation for this project.</p>
@@ -165,7 +165,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
                       />
                       <span>{CLIENT_LABELS[info.client]}</span>
                       {info.modifiedFiles.length > 0 && (
-                        <span style={{ fontSize: 10, color: "#fbbf24" }}>
+                        <span style={{ fontSize: "var(--caption)", color: "var(--warning)" }}>
                           ({info.modifiedFiles.length} modified)
                         </span>
                       )}
@@ -233,7 +233,6 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
             {loading ? "Removing…" : "Remove Selected"}
           </button>
         </div>
-      </div>
-    </div>
+    </IntegrationDialog>
   );
 };

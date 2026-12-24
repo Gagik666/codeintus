@@ -47,6 +47,7 @@ export const ViewModeSwitcher = ({ mode, onChange }: IViewModeSwitcherProps) => 
           key={value}
           type="button"
           title={label}
+          aria-pressed={mode === value}
           className={`${styles.btn} ${mode === value ? styles.btnActive : ""}`}
           onClick={() => onChange(value)}
         >

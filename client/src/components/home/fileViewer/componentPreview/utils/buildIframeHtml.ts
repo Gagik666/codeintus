@@ -1,3 +1,4 @@
+import { readPalette } from "../../../../../constants/colors/palette";
 /**
  * Строит полный HTML-документ для srcdoc iframe.
  *
@@ -39,11 +40,11 @@ export const buildIframeHtml = (payload: IframePayload): string => {
   html, body, #root {
     width: 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;
-    background: #1a1a1a;
+    background: ${readPalette().canvas};
   }
   svg { max-width: 100%; max-height: 100%; }
   .error {
-    color: #f87171; font-family: monospace; font-size: 12px;
+    color: ${readPalette().error}; font-family: ${readPalette().mono}; font-size: 12px;
     padding: 16px; white-space: pre-wrap; word-break: break-word;
   }
 </style>

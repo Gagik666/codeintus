@@ -23,7 +23,7 @@ export const StreamGapBanners: React.FC = React.memo(() => {
       {disconnectReason && (
         <div className={styles.bannerError}>
           <div className={styles.bannerContent}>
-            <span className={styles.bannerIcon}>⚠️</span>
+            <span className={styles.bannerIcon}>⚠</span>
             <span className={styles.bannerText}>{disconnectReason}</span>
           </div>
         </div>
@@ -32,7 +32,7 @@ export const StreamGapBanners: React.FC = React.memo(() => {
       {streamGap && !streamGap.acknowledged && (
         <div className={styles.bannerWarning}>
           <div className={styles.bannerContent}>
-            <span className={styles.bannerIcon}>⚠️</span>
+            <span className={styles.bannerIcon}>⚠</span>
             <span className={styles.bannerText}>
               <strong>Stream Gap:</strong> {streamGap.droppedEvents} live event
               {streamGap.droppedEvents === 1 ? "" : "s"} dropped due to client backpressure.

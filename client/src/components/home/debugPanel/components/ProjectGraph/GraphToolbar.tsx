@@ -129,6 +129,11 @@ export const GraphToolbar = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const selectResult = (item: GraphSearchItem) => {
+    onSelectSearchResult(item);
+    setSearchFocused(false);
+  };
+
   const showDropdown = searchFocused && searchQuery.trim().length > 0;
   const activeFilterCount = countActiveFilters(filters);
 
@@ -139,6 +144,7 @@ export const GraphToolbar = ({
           <button
             type="button"
             className={`${styles.btn} ${styles.iconOnlyBtn} ${leftNavOpen ? styles.btnActive : ""}`}
+            aria-expanded={leftNavOpen}
             onClick={onToggleLeftNav}
             title="Toggle Graph Navigator"
             aria-label="Toggle Graph Navigator"
@@ -149,7 +155,12 @@ export const GraphToolbar = ({
             </svg>
           </button>
 
-          <div className={styles.searchWrap}>
+          <div
+            className={styles.searchWrap}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false);
+            }}
+          >
             <span className={styles.searchIcon} aria-hidden="true">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="7" />
@@ -159,11 +170,12 @@ export const GraphToolbar = ({
             <input
               type="text"
               className={styles.searchInput}
+              aria-label="Search graph"
               placeholder="Search files, symbols, packages…"
               data-testid="graph-search-input"
               value={searchQuery}
               onFocus={() => setSearchFocused(true)}
-              onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+              aria-controls={showDropdown ? "graph-results" : undefined}
               onChange={(e) => {
                 onSearchQueryChange(e.target.value);
                 setSearchFocused(true);
@@ -180,11 +192,11 @@ export const GraphToolbar = ({
               </button>
             )}
             {showDropdown && (
-              <div className={styles.searchDropdown} data-testid="graph-search-results">
+              <div id="graph-results" className={styles.searchDropdown} data-testid="graph-search-results">
                 {searchLoading ? (
-                  <div style={{ padding: 10, color: "#888", fontSize: 11 }}>Searching…</div>
+                  <div style={{ padding: 10, color: "var(--muted)", fontSize: 11 }}>Searching…</div>
                 ) : searchResults.length === 0 ? (
-                  <div style={{ padding: 10, color: "#888", fontSize: 11 }}>No graph nodes matched.</div>
+                  <div style={{ padding: 10, color: "var(--muted)", fontSize: 11 }}>No graph nodes matched.</div>
                 ) : (
                   searchResults.map((item) => (
                     <button
@@ -192,10 +204,13 @@ export const GraphToolbar = ({
                       type="button"
                       className={styles.searchItem}
                       data-testid={`graph-search-item-${item.node.label}`}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        onSelectSearchResult(item);
-                        setSearchFocused(false);
+                      onMouseDown={event => {
+                        event.preventDefault();
+                        selectResult(item);
+                      }}
+                      onClick={event => {
+                        // Keyboard and assistive activations have no preceding mouse press.
+                        if (event.detail === 0) selectResult(item);
                       }}
                     >
                       <div className={styles.searchItemMain}>
@@ -219,6 +234,7 @@ export const GraphToolbar = ({
           <button
             type="button"
             className={`${styles.btn} ${filtersOpen || activeFilterCount > 0 ? styles.btnActive : ""}`}
+            aria-expanded={filtersOpen}
             data-testid="graph-filters-toggle"
             title="Filter visible nodes and edges"
             onClick={() => setFiltersOpen((v) => !v)}
@@ -245,6 +261,7 @@ export const GraphToolbar = ({
                 key={opt.key}
                 type="button"
                 title={opt.title}
+                aria-pressed={layoutMode === opt.key}
                 data-testid={`graph-layout-${opt.key}`}
                 className={`${styles.segmentedBtn} ${
                   layoutMode === opt.key ? styles.segmentedBtnActive : ""
@@ -261,6 +278,7 @@ export const GraphToolbar = ({
             className={`${styles.btn} ${pathModeActive ? styles.btnPrimary : ""}`}
             data-testid="graph-path-mode-btn"
             title="Trace dependency path between two nodes"
+            aria-pressed={pathModeActive}
             onClick={onTogglePathMode}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -354,6 +372,7 @@ export const GraphToolbar = ({
           <button
             type="button"
             className={`${styles.btn} ${styles.iconOnlyBtn} ${detailsOpen ? styles.btnActive : ""}`}
+            aria-expanded={detailsOpen}
             onClick={onToggleDetails}
             data-testid="graph-details-toggle"
             title="Toggle Node Details Panel"

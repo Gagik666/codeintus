@@ -2,9 +2,9 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  background: #141414;
-  border: 1px solid #2e2e2e;
-  border-radius: 8px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 3px;
   flex-shrink: 0;
 }
@@ -15,27 +15,32 @@
   gap: 5px;
   height: 26px;
   padding: 0 10px;
-  border-radius: 5px;
+  border-radius: var(--radius);
   border: none;
   background: transparent;
-  color: #777;
+  color: var(--muted);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--fast) ease, color var(--fast) ease;
   white-space: nowrap;
 }
 
 .btn:hover {
-  background: #242424;
-  color: #bbb;
+  background: var(--surface);
+  color: var(--secondary);
 }
 
 .btnActive {
-  background: #2a2a2a;
-  color: #fff;
+  background: var(--selected);
+  color: var(--accent);
 }
 
 .label {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--small);
+  font-weight: var(--medium);
   letter-spacing: 0.02em;
+}
+
+@container (max-width: 420px) {
+  .label { display: none; }
+  .btn { padding: 0 7px; }
 }

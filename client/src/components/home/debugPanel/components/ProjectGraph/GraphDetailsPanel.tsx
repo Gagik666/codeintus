@@ -98,24 +98,24 @@ export const GraphDetailsPanel = ({
       : edge.sourceSpecifier ?? partnerId ?? "unresolved target";
 
     return (
-      <div
+      <button type="button" disabled={!partnerId}
         key={`${dir}:${edge.edgeId}`}
         className={styles.edgeRow}
         onClick={() => {
           if (partnerId) onSelectConnectedNode(partnerId);
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-          <strong style={{ color: "#dcdcdc", fontSize: 11 }}>{label}</strong>
+        <span style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+          <strong style={{ color: "var(--text)", fontSize: 11 }}>{label}</strong>
           <span className={styles.typeBadge}>{edge.edgeType}</span>
-        </div>
-        <div style={{ fontSize: 10, color: "#888" }}>
+        </span>
+        <span style={{ fontSize: "var(--caption)", color: "var(--muted)" }}>
           {edge.sourceSpecifier ? `${edge.sourceSpecifier} · ` : ""}
           {edge.startLine ? `line ${edge.startLine} · ` : ""}
           {edge.resolutionStatus ?? "resolved"}
           {edge.isTypeOnly ? " · type-only" : ""}
-        </div>
-      </div>
+        </span>
+      </button>
     );
   };
 
@@ -135,20 +135,20 @@ export const GraphDetailsPanel = ({
       </div>
 
       {!node ? (
-        <div style={{ padding: 14, color: "#838184", fontSize: 11 }}>
+        <div style={{ padding: 14, color: "var(--muted)", fontSize: 11 }}>
           Click a node on the canvas to inspect its relationships, symbol metadata, and source location.
         </div>
       ) : (
         <div className={styles.detailsBody}>
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-              <strong style={{ fontSize: 13, color: "#f0f0f0", overflowWrap: "anywhere" }}>
+              <strong style={{ fontSize: 13, color: "var(--text)", overflowWrap: "anywhere" }}>
                 {node.label}
               </strong>
               <span className={styles.typeBadge}>{node.nodeType}</span>
             </div>
             {details && (
-              <div style={{ fontSize: 10, color: "#8f9d6a", marginTop: 3 }}>
+              <div style={{ fontSize: "var(--caption)", color: "var(--success)", marginTop: 3 }}>
                 {details.resolutionSummary}
               </div>
             )}
@@ -329,18 +329,18 @@ export const GraphDetailsPanel = ({
 
           {unresolved.length > 0 && (
             <div className={styles.sectionBox}>
-              <span className={styles.sectionTitle} style={{ color: "#f59e0b" }}>
+              <span className={styles.sectionTitle} style={{ color: "var(--warning)" }}>
                 Unresolved Dependencies ({unresolved.length})
               </span>
               {unresolved.map((u) => (
                 <div key={u.dependencyId} className={styles.unresolvedBox}>
-                  <strong style={{ color: "#fde68a" }}>{u.sourceSpecifier}</strong>
-                  <span style={{ color: "#d4d4d4" }}>
+                  <strong style={{ color: "var(--warning)" }}>{u.sourceSpecifier}</strong>
+                  <span style={{ color: "var(--text)" }}>
                     Status: {u.resolutionStatus} · Line {u.startLine}
                   </span>
-                  {u.diagnostic && <span style={{ color: "#fca5a5" }}>{u.diagnostic}</span>}
+                  {u.diagnostic && <span style={{ color: "var(--error)" }}>{u.diagnostic}</span>}
                   {u.candidatePaths.length > 0 && (
-                    <span style={{ color: "#a3a3a3" }}>
+                    <span style={{ color: "var(--muted)" }}>
                       Candidates: {u.candidatePaths.slice(0, 3).join(", ")}
                     </span>
                   )}

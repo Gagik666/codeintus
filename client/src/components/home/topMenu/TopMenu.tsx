@@ -37,15 +37,15 @@ export const TopMenu = ({
   const getStatusColor = () => {
     switch (connectionStatus) {
       case "connected":
-        return live ? "#5ce1b3" : "#fbbf24";
+        return live ? "var(--success)" : "var(--warning)";
       case "connecting":
-        return "#fbbf24";
+        return "var(--warning)";
       case "reconnecting":
-        return "#fb923c";
+        return "var(--warning)";
       case "disconnected":
-        return "#ef4444";
+        return "var(--error)";
       default:
-        return "#64748b";
+        return "var(--muted)";
     }
   };
 

@@ -1,4 +1,6 @@
 .container {
+  min-width: 0;
+  container-type: inline-size;
   height: 100%;
   width: 100%;
   display: flex;
@@ -14,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   padding: 0 16px;
   border-bottom: 1px solid;
   overflow: hidden;
@@ -24,20 +26,23 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   overflow: hidden;
 }
 
 .fileName {
-  color: #fff;
-  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--heading);
+  font-weight: var(--semibold);
   white-space: nowrap;
-  flex-shrink: 0;
+  max-width: calc(100% - 52px);
 }
 
 .filePath {
-  font-size: 13px;
-  opacity: 0.7;
+  font-size: var(--body);
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -48,26 +53,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
-  color: #666;
+  color: var(--muted);
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--fast) ease, color var(--fast) ease;
 }
 
 .closeBtn:hover {
-  background: #3a3a3a;
-  color: #ccc;
+  background: var(--hover);
+  color: var(--secondary);
 }
 
 .headerRight {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-shrink: 0;
 }
 
@@ -80,24 +85,24 @@
 .editorBtn {
   height: 26px;
   padding: 0 9px;
-  border-radius: 5px;
-  border: 1px solid #35373d;
-  background: #23252a;
-  color: #d4d7df;
-  font-size: 11px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--small);
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   white-space: nowrap;
-  transition: background 0.14s, border-color 0.14s, color 0.14s;
+  transition: background var(--fast), border-color var(--fast), color var(--fast);
 }
 
 .editorBtn:hover:not(:disabled) {
-  background: #2c3038;
-  border-color: #4c5363;
-  color: #ffffff;
+  background: var(--hover);
+  border-color: var(--border);
+  color: var(--heading);
 }
 
 .editorBtn:disabled {
@@ -108,23 +113,23 @@
 .editorSelect {
   height: 26px;
   padding: 0 6px;
-  border-radius: 5px;
-  border: 1px solid #32343b;
-  background: #18191c;
-  color: #c8ccd6;
-  font-size: 11px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--inset);
+  color: var(--text);
+  font-size: var(--small);
   font-family: inherit;
 }
 
 .editorStatusOk {
-  font-size: 11px;
-  color: #8fb877;
+  font-size: var(--small);
+  color: var(--success);
   white-space: nowrap;
 }
 
 .editorStatusErr {
-  font-size: 11px;
-  color: #f3a18d;
+  font-size: var(--small);
+  color: var(--error);
   white-space: nowrap;
 }
 
@@ -149,7 +154,7 @@
 .splitCode {
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid #2a2a2a;
+  border-right: 1px solid var(--line);
   overflow: hidden;
 }
 
@@ -163,9 +168,9 @@
 
 .loading,
 .empty {
-  padding: 16px;
-  background: #101721;
-  color: #acbed5;
+  padding: var(--space-4);
+  background: var(--canvas);
+  color: var(--text);
   text-align: center;
   line-height: 1.5;
   width: 100%;
@@ -174,4 +179,29 @@
   align-items: center;
   justify-content: center;
   font-size: 14px;
+}
+
+@container (max-width: 800px) {
+  .header {
+    flex-wrap: wrap;
+    height: auto;
+    max-height: 40%;
+    overflow: auto;
+    padding: var(--space-2);
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+  .headerLeft, .headerRight, .editorControlGroup { min-width: 0; max-width: 100%; }
+  .headerLeft { width: 100%; }
+  .closeBtn { margin-left: auto; }
+  .headerRight, .editorControlGroup { flex-wrap: wrap; }
+  .editorBtn, .editorSelect { max-width: 100%; }
+  .editorBtn span { overflow: hidden; text-overflow: ellipsis; }
+  .editorStatusOk, .editorStatusErr { white-space: normal; overflow-wrap: anywhere; }
+  .splitPane { grid-template: 1fr 1fr / minmax(0, 1fr); }
+  .splitCode { border: 0; border-bottom: 1px solid var(--line); }
+}
+
+@media (max-width: 600px) {
+  .container, .loading, .empty { flex: 1; min-height: 0; }
 }

@@ -95,7 +95,7 @@ export const FileViewer = () => {
           <button
             type="button"
             className={styles.closeBtn}
-            title="Закрыть файл"
+            title="Close file"
             onClick={() => dispatch(clearFile())}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

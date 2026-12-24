@@ -1,3 +1,4 @@
+/* Simulate each platform’s card. Keep its colors separate from the dashboard theme. */
 .card {
   font:
     14px/1.38 -apple-system,

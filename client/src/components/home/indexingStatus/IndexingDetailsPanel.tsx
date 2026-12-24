@@ -25,21 +25,21 @@ function getStageStatusPresentation(status: IndexingStageStatus): {
 } {
   switch (status) {
     case "completed":
-      return { icon: "✓", label: "Completed", color: "#4ade80" };
+      return { icon: "✓", label: "Completed", color: "var(--success)" };
     case "running":
-      return { icon: "●", label: "Running", color: "#60a5fa" };
+      return { icon: "●", label: "Running", color: "var(--info)" };
     case "queued":
-      return { icon: "◔", label: "Queued", color: "#93c5fd" };
+      return { icon: "◔", label: "Queued", color: "var(--info)" };
     case "pending":
-      return { icon: "○", label: "Pending", color: "#94a3b8" };
+      return { icon: "○", label: "Pending", color: "var(--secondary)" };
     case "failed":
-      return { icon: "✕", label: "Failed", color: "#f87171" };
+      return { icon: "✕", label: "Failed", color: "var(--error)" };
     case "cancelled":
-      return { icon: "⏸", label: "Cancelled", color: "#fbbf24" };
+      return { icon: "⏸", label: "Cancelled", color: "var(--warning)" };
     case "stale":
-      return { icon: "⚠", label: "Stale", color: "#fbbf24" };
+      return { icon: "⚠", label: "Stale", color: "var(--warning)" };
     case "blocked":
-      return { icon: "⊘", label: "Blocked", color: "#fb923c" };
+      return { icon: "⊘", label: "Blocked", color: "var(--warning)" };
   }
 }
 
@@ -111,8 +111,11 @@ function StageRow({
 
       {(stage.errorSummary || canRetry) && (
         <div className={styles.errorBox}>
-          <span
-            style={{ cursor: stage.errorSummary ? "pointer" : "default", overflowWrap: "anywhere" }}
+          <button
+            type="button"
+            className={styles.errorSummary}
+            disabled={!stage.errorSummary}
+            aria-expanded={expandedError}
             onClick={() => stage.errorSummary && setExpandedError((v) => !v)}
           >
             {stage.errorSummary
@@ -120,7 +123,7 @@ function StageRow({
                 ? stage.errorSummary
                 : stage.errorSummary.slice(0, 90) + (stage.errorSummary.length > 90 ? "…" : "")
               : "Stage halted"}
-          </span>
+          </button>
           {canRetry && (
             <button
               type="button"

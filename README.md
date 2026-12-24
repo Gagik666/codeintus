@@ -54,7 +54,7 @@ To disconnect, choose **Remove agent or skills → Runtime Debug Agent → Remov
 
 Filter by method or runtime, then expand a request to inspect its status, duration, headers and captured bodies. In Next.js, check **Server** for requests made during rendering and **Client** for calls triggered in the browser. You can generate TypeScript interfaces from captured JSON.
 
-![Network Inspector showing client requests for a sample catalog](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/network.png)
+![Network Inspector with a catalog request expanded to show its JSON response](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/network.png)
 
 **CORS Proxy** is off by default. For a browser app you control, you can temporarily forward eligible fetch and XHR requests to approved public HTTPS origins. A failed request may already have reached the API. Check before retrying a write. See [proxy setup and limits](https://github.com/Gagik666/codeintus/blob/master/docs/cors-proxy.md).
 
@@ -62,13 +62,13 @@ Filter by method or runtime, then expand a request to inspect its status, durati
 
 Search logs across connected runtimes, filter by level and expand values. For an exception, look for the captured stack and cause, then open the relevant source in the read-only viewer.
 
-![Console Inspector showing sample catalog updates](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/console.png)
+![Console Inspector with an expanded product object and a discount warning](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/console.png)
 
 ### SEO Inspector
 
 Connect a browser agent to audit the rendered page locally. Check the title, description, canonical URL, robots directives, headings, image alternatives and social metadata. Expand a finding to see the evidence. **Not Verified** means the available evidence could not settle the check.
 
-![Local SEO audit of an example.org page with missing Open Graph artwork and conflicting robots directives](https://raw.githubusercontent.com/Gagik666/codeintus/master/docs/seo-audit/desktop-900.png)
+![SEO Inspector showing missing Open Graph artwork and conflicting robots directives for a sample catalog](https://raw.githubusercontent.com/Gagik666/codeintus/master/docs/seo-audit/desktop-1280.png)
 
 The [local SEO audit](https://github.com/Gagik666/codeintus/blob/master/docs/seo-audit/README.md) also accepts supplied deployment evidence. It cannot predict rankings. To inspect a public URL without opening a project, run `codeintus --social-preview`. The [Social Preview Checker](https://github.com/Gagik666/codeintus/blob/master/docs/seo-audit/social-preview.md) makes outbound requests when you run a check.
 

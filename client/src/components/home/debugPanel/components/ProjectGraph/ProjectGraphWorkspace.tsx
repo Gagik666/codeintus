@@ -704,7 +704,7 @@ export const ProjectGraphWorkspace = ({
             Clear
           </button>
           {entry.pathTrace.result?.found && (
-            <span style={{ color: "#fbbf24" }} data-testid="graph-path-summary">
+            <span style={{ color: "var(--warning)" }} data-testid="graph-path-summary">
               {entry.pathTrace.result.hopCount} hop(s):{" "}
               {entry.pathTrace.result.edges
                 .map((e) => `${e.edgeType}${e.sourceSpecifier ? ` (${e.sourceSpecifier})` : ""}`)
@@ -712,7 +712,7 @@ export const ProjectGraphWorkspace = ({
             </span>
           )}
           {entry.pathTrace.error && (
-            <span style={{ color: "#fca5a5" }} data-testid="graph-path-error">
+            <span style={{ color: "var(--error)" }} data-testid="graph-path-error">
               {entry.pathTrace.error}
             </span>
           )}
@@ -737,7 +737,7 @@ export const ProjectGraphWorkspace = ({
           onClose={() => setLeftNavOpen(false)}
         />
 
-        <div style={{ position: "relative", flex: 1, display: "flex", minWidth: 0, minHeight: 0 }}>
+        <div className={styles.graphViewport}>
           <ProjectGraphCanvas
             ref={canvasRef}
             nodes={visible.nodes}

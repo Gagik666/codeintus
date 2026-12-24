@@ -42,7 +42,7 @@ Rule output includes an ID, category, status, requirement, explanation, action, 
 
 Run `node scripts/test-seo-audit.cjs` from the checkout root after [building CodeIntus](../../CONTRIBUTING.md#build-a-checkout). The rule suite uses local fixtures. The separate browser collector test, `node scripts/test-seo-inspector.cjs`, also requires `jsdom`.
 
-Chrome screenshots use a reproducible fixture with deliberately incomplete Open Graph markup and conflicting robots directives: [900px desktop](desktop-900.png) and [360px narrow panel](narrow-360.png). Keyboard and layout checks are targeted tests; screen-reader and full accessibility conformance remain unverified.
+The [desktop view](desktop-1280.png) and [narrow view](narrow-360.png) show the running dashboard in Chrome at 1280 × 800 and 360 × 800. The sample catalog at example.org has a missing Open Graph image and conflicting robots directives. Keyboard and layout checks are targeted tests; screen-reader and full accessibility conformance remain unverified.
 
 ## Vocabulary attribution
 

@@ -1,9 +1,9 @@
 .expanded {
   padding:16px var(--gutter, 16px);
   overflow-wrap:anywhere;
-  background:#121d2b;
-  border-top:1px solid #324459;
-  color:#d3deed;
+  background:var(--panel);
+  border-top:1px solid var(--border);
+  color:var(--text);
   max-width:100%;
   overflow:auto;
 }
@@ -11,9 +11,9 @@
 .argRow {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
   padding: 6px 0;
-  border-bottom: 1px solid hsl(204, 4.8%, 16.5%);
+  border-bottom: 1px solid var(--line);
 }
 .argRow:last-child {
   border-bottom: none;
@@ -23,8 +23,8 @@
   flex-shrink: 0;
   width: 20px;
   text-align: right;
-  font-size: 12px;
-  color: #cda869;
+  font-size: var(--small);
+  color: var(--warning);
   padding-top: 2px;
 }
 

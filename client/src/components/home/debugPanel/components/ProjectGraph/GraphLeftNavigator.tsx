@@ -37,7 +37,7 @@ export const GraphLeftNavigator = ({
     <aside className={styles.leftPanel} data-testid="graph-left-navigator">
       <div className={styles.panelHeader}>
         <span>Navigator</span>
-        <button type="button" className={styles.btn} onClick={onClose} style={{ height: 20, padding: "0 5px" }}>
+        <button type="button" className={styles.btn} aria-label="Close graph navigator" onClick={onClose} style={{ height: 20, padding: "0 5px" }}>
           ×
         </button>
       </div>
@@ -46,9 +46,9 @@ export const GraphLeftNavigator = ({
         <div
           style={{
             padding: "5px 8px",
-            borderBottom: "1px solid #262626",
-            fontSize: 10,
-            color: "#8b8b8b",
+            borderBottom: "1px solid var(--line)",
+            fontSize: "var(--caption)",
+            color: "var(--muted)",
             display: "flex",
             flexWrap: "wrap",
             gap: "4px 8px",
@@ -64,6 +64,7 @@ export const GraphLeftNavigator = ({
         {CATALOG_TABS.map((t) => (
           <button
             key={t.key}
+            aria-pressed={kind === t.key}
             type="button"
             className={`${styles.catalogTab} ${kind === t.key ? styles.catalogTabActive : ""}`}
             onClick={() => onKindChange(t.key)}
@@ -75,13 +76,14 @@ export const GraphLeftNavigator = ({
 
       <div className={styles.scrollList}>
         {loading ? (
-          <div style={{ padding: 10, color: "#838184", fontSize: 11 }}>Loading catalog…</div>
+          <div style={{ padding: 10, color: "var(--muted)", fontSize: 11 }}>Loading catalog…</div>
         ) : items.length === 0 ? (
-          <div style={{ padding: 10, color: "#838184", fontSize: 11 }}>No items indexed.</div>
+          <div style={{ padding: 10, color: "var(--muted)", fontSize: 11 }}>No items indexed.</div>
         ) : (
           items.map(({ node, inDegree, outDegree }) => (
             <button
               key={node.nodeId}
+              aria-pressed={selectedNodeId === node.nodeId}
               type="button"
               className={`${styles.listItemBtn} ${
                 selectedNodeId === node.nodeId ? styles.listItemActive : ""
@@ -89,7 +91,7 @@ export const GraphLeftNavigator = ({
               onClick={() => onSelectCatalogItem(node.nodeId)}
               title={node.relativePath ?? node.label}
             >
-              <span style={{ color: "#e0e0e0", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span style={{ color: "var(--text)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {node.label}
               </span>
               <span className={styles.listItemSub}>

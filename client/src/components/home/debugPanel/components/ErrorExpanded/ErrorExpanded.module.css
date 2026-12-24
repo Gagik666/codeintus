@@ -26,27 +26,27 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 16px;
-  color: #a7a7a7;
+  font-size: var(--title);
+  color: var(--secondary);
   padding-right: 20px;
 }
 
 .metaLabel {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--small);
+  font-weight: var(--semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #838184;
+  color: var(--muted);
 }
 
 .stackTrace {
   margin: 0;
   padding: 14px 16px;
-  background: hsl(0, 0%, 10.6%);
-  border-left: 2px solid #cf6a4c;
-  font-size: 13px;
+  background: var(--inset);
+  border-left: 2px solid var(--error);
+  font-size: var(--body);
   font-family: inherit;
-  color: #cf6a4c;
+  color: var(--error);
   white-space: pre-wrap;
   word-break: break-all;
   line-height: 1.7;
