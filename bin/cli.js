@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const { spawn, execSync } = require('child_process');
+const { spawn, execSync, execFileSync } = require('child_process');
 const http = require('http');
 const path = require('path');
 const fs   = require('fs');
@@ -56,12 +56,25 @@ const spinner = {
   }
 };
 
+const checkout = fs.existsSync(path.join(__dirname, '../scripts/build-core.js'));
+const noBrowser = process.env.CODEINTUS_NO_OPEN === '1';
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 22 || (major === 22 && minor < 12)) {
+  process.stderr.write('CodeIntus requires Node.js 22.12 or newer. Use Node.js 24 LTS.\n');
+  process.exit(1);
+}
+
+function requireCheckout() {
+  if (!checkout) throw new Error('Development builds require a source checkout. Reinstall the complete CodeIntus package to run the dashboard.');
+}
+
 // ── Args ──────────────────────────────────────────────────────────────────────
 const args      = process.argv.slice(2);
 
 if (args[0] === 'skill') {
   const skillCliDist = path.join(__dirname, '../server/dist/skills/skillCli.js');
   if (!fs.existsSync(skillCliDist)) {
+    requireCheckout();
     try {
       execSync('npm run build:server', { cwd: path.join(__dirname, '..'), stdio: 'inherit' });
     } catch {
@@ -112,7 +125,7 @@ if (showHelp) {
   process.exit(0);
 }
 
-if (!socialOnly && !fs.existsSync(ROOT)) {
+if (!socialOnly && !fs.statSync(ROOT, { throwIfNoEntry: false })?.isDirectory()) {
   process.stderr.write(`\n  ${c.red}✗${c.reset}  Directory not found: ${ROOT}\n\n`);
   process.exit(1);
 }
@@ -201,8 +214,8 @@ function printHeader(port) {
 function getVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
-    return pkg.version || '1.0.0';
-  } catch { return '1.0.0'; }
+    return pkg.version || 'unknown';
+  } catch { return 'unknown'; }
 }
 
 // ── Find free port ────────────────────────────────────────────────────────────
@@ -247,6 +260,7 @@ async function startProd() {
   const distEntry = path.join(__dirname, socialOnly ? '../server/dist/socialServer.js' : '../server/dist/index.js');
 
   if (!fs.existsSync(distEntry)) {
+    requireCheckout();
     process.stdout.write(`  ${c.yellow}↳${c.reset}  first run — building CodeIntus...\n`);
     process.stdout.write(`  ${c.dim}  (this only happens once)${c.reset}\n\n`);
     try {
@@ -261,8 +275,9 @@ async function startProd() {
   const port = await getFreePort(PORT);
   printHeader(port);
 
-  const server = spawn('node', socialOnly ? [distEntry] : [distEntry, '--local-dashboard'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
+  const server = spawn(process.execPath, socialOnly ? [distEntry] : [distEntry, '--local-dashboard'], {
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    windowsHide: true,
     env: { ...process.env, ...(socialOnly ? {} : { WORKING_DIR: ROOT }), PORT: String(port) },
   });
 
@@ -301,7 +316,7 @@ async function startProd() {
         if (!serverReady) {
           serverReady = true;
           stopSpinner();
-          const launching = columns() >= 43 ? `  ${c.electricBlue}${box.arrow}${c.reset}  ${c.dim}launching browser...${c.reset}` : '';
+          const launching = !noBrowser && columns() >= 43 ? `  ${c.electricBlue}${box.arrow}${c.reset}  ${c.dim}launching browser...${c.reset}` : '';
           process.stdout.write(`  ${c.neonGreen}${c.bold}${box.check}${c.reset}  Server ready${launching}\n`);
           if (!socialOnly) showSpinner('Initializing watcher...');
         }
@@ -341,9 +356,9 @@ async function startProd() {
     if (!ready || browserCancelled || browserOpened) return;
     browserOpened = true;
     const { default: open } = await import('open');
-    open(`http://localhost:${port}`);
+    await open(`http://localhost:${port}`);
   };
-  void openWhenReady();
+  if (!noBrowser) void openWhenReady().catch(err => console.warn('Open the dashboard manually:', err.message));
 
   server.on('error', (err) => {
     browserCancelled = true;
@@ -355,31 +370,33 @@ async function startProd() {
   server.on('exit', (code) => {
     browserCancelled = true;
     stopSpinner();
-    if (code !== 0) process.exit(code ?? 1);
+    process.exit(code ?? 1);
   });
 
-  process.on('SIGINT', () => {
+  const stop = () => {
+    if (browserCancelled) return;
     browserCancelled = true;
     stopSpinner();
-    process.stdout.write(`\n  ${c.dim}${box.dot} Shutting down gracefully...${c.reset}\n\n`);
-    server.kill();
-    process.exit(0);
-  });
+    const timeout = setTimeout(() => server.kill('SIGKILL'), 5000);
+    timeout.unref();
+    server.once('exit', () => clearTimeout(timeout));
+    if (server.connected) server.send('shutdown', err => { if (err) server.kill(); });
+    else server.kill();
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  if (process.send) {
+    process.on('disconnect', stop);
+    process.on('message', message => { if (message === 'shutdown') stop(); });
+  }
 }
 
 // ── Dev ───────────────────────────────────────────────────────────────────────
 async function startDev() {
-  const ensureCoreScript = path.join(__dirname, '../scripts/ensure-core.js');
-  if (fs.existsSync(ensureCoreScript)) {
-    try {
-      execSync(`node "${ensureCoreScript}" --dev`, {
-        cwd: path.join(__dirname, '..'),
-        stdio: 'inherit',
-      });
-    } catch {
-      // Allow dev startup to continue with JavaScript fallback
-    }
-  }
+  requireCheckout();
+  execFileSync(process.execPath, [path.join(__dirname, '../scripts/ensure-core.js'), '--dev'], {
+    cwd: path.join(__dirname, '..'), stdio: 'inherit',
+  });
 
   const port = await getFreePort(PORT);
   printHeader(port);
@@ -387,16 +404,17 @@ async function startDev() {
   const serverPath = path.join(__dirname, '../server');
   const clientPath = path.join(__dirname, '../client');
 
-  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  // Run JS entry points directly. Windows .cmd shims require a shell.
 
-  const server = spawn(npmCmd, ['run', 'dev'], {
+  const server = spawn(process.execPath, ['node_modules/ts-node-dev/lib/bin.js', '--respawn', '--exit-child', '--transpile-only', 'src/index.ts'], {
     cwd: serverPath,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, WORKING_DIR: ROOT, PORT: String(port), NODE_ENV: process.env.NODE_ENV || 'development' },
   });
 
-  const client = spawn(npmCmd, ['run', 'dev'], {
+  const client = spawn(process.execPath, ['node_modules/vite/bin/vite.js'], {
     cwd: clientPath,
+    env: { ...process.env, CODEINTUS_DEV_PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
@@ -416,7 +434,7 @@ async function startDev() {
   client.on('error', (err) => { process.stderr.write(`\n  ${c.red}✗  client: ${err.message}${c.reset}\n`); process.exit(1); });
 
   let devBrowserCancelled = false;
-  void waitForHttpReady('http://127.0.0.1:5173/', {
+  if (!noBrowser) void waitForHttpReady('http://127.0.0.1:5173/', {
     isCancelled: () => devBrowserCancelled,
     pollIntervalMs: 100,
   }).then(async (ready) => {
@@ -425,12 +443,23 @@ async function startDev() {
     open('http://localhost:5173');
   });
 
-  process.on('SIGINT', () => {
+  const stopDev = () => {
+    if (devBrowserCancelled) return;
     devBrowserCancelled = true;
     process.stdout.write(`\n  ${c.dim}${box.dot} Shutting down gracefully...${c.reset}\n\n`);
-    server.kill(); client.kill();
-    process.exit(0);
-  });
+    server.kill();
+    client.kill();
+  };
+  process.on('SIGINT', stopDev);
+  process.on('SIGTERM', stopDev);
+  for (const child of [server, client]) {
+    child.once('exit', code => {
+      if (!devBrowserCancelled) {
+        process.exitCode = code ?? 1;
+        stopDev();
+      }
+    });
+  }
 }
 
 // ── Run ───────────────────────────────────────────────────────────────────────

@@ -576,6 +576,12 @@ impl InnerWatcher {
         let mut dirs_to_watch = Vec::new();
         let mut stack = vec![dir_path.to_path_buf()];
         while let Some(curr) = stack.pop() {
+            // An entry may have been replaced by a symlink while queued.
+            if !fs::symlink_metadata(&curr).is_ok_and(|m| m.is_dir())
+                || !fs::canonicalize(&curr).is_ok_and(|p| p.starts_with(&self.root_path))
+            {
+                continue;
+            }
             let rel = match curr.strip_prefix(&self.root_path) {
                 Ok(r) => to_posix_path(r),
                 Err(_) => continue,

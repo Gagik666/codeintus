@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 export type GitStatus =
   | "modified"   // изменён (unstaged)
@@ -30,37 +30,20 @@ const parseCode = (xy: string): GitStatus => {
 
 export const getGitStatusMap = (rootDir: string): GitStatusMap => {
   try {
-    // Проверяем что это git-репозиторий
-    execSync("git rev-parse --is-inside-work-tree", {
-      cwd: rootDir,
-      stdio: "ignore",
+    // NUL-delimited porcelain preserves spaces, Unicode and literal arrows.
+    const output = execFileSync("git", ["status", "--porcelain=v1", "-z", "-u"], {
+      cwd: rootDir, encoding: "utf-8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
     });
-
-    const output = execSync("git status --porcelain -u", {
-      cwd: rootDir,
-      encoding: "utf-8",
-    });
-
     const map: GitStatusMap = {};
-
-    output
-      .split("\n")
-      .filter(Boolean)
-      .forEach((line) => {
-        const xy = line.slice(0, 2);
-        // Порcelain: "XY path" или "XY oldpath -> newpath"
-        const rawPath = line.slice(3).trim();
-        // Обрабатываем rename: "old -> new"
-        const filePath = rawPath.includes(" -> ")
-          ? rawPath.split(" -> ")[1]
-          : rawPath;
-
-        const status = parseCode(xy);
-        if (status !== "clean") {
-          map[filePath.replace(/\\/g, "/")] = status;
-        }
-      });
-
+    const records = output.split("\0");
+    for (let i = 0; i < records.length; i++) {
+      if (!records[i]) continue;
+      const xy = records[i].slice(0, 2);
+      const file = records[i].slice(3);
+      if (/[RC]/.test(xy)) i++; // old path follows destination with -z
+      const status = parseCode(xy);
+      if (status !== "clean") map[file] = status;
+    }
     return map;
   } catch {
     // Не git-репозиторий или git не установлен — возвращаем пустой map

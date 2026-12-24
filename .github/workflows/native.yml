@@ -1,0 +1,163 @@
+name: Native distribution
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Build and load / ${{ matrix.key }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy: &hosts
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, key: darwin-arm64, arch: arm64 }
+          - { runner: macos-15-intel, key: darwin-x64, arch: x64 }
+          - { runner: ubuntu-22.04, key: linux-x64-gnu, arch: x64 }
+          - { runner: ubuntu-22.04-arm, key: linux-arm64-gnu, arch: arm64 }
+          - { runner: ubuntu-22.04, key: linux-x64-musl, arch: x64, alpine: true }
+          - { runner: ubuntu-22.04-arm, key: linux-arm64-musl, arch: arm64, alpine: true }
+          - { runner: windows-2022, key: win32-x64, arch: x64 }
+          - { runner: windows-11-arm, key: win32-arm64, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        if: ${{ !matrix.alpine }}
+        with: &node24
+          node-version: 24
+          architecture: ${{ matrix.arch }}
+          package-manager-cache: false
+      - name: Rust tests and native binding
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          triple=$(node -p "require('./native/loader.cjs').targets['${{ matrix.key }}']")
+          rustup toolchain install "stable-$triple" --profile minimal
+          export RUSTUP_TOOLCHAIN="stable-$triple"
+          rustc -vV
+          cargo test --locked --manifest-path native/codeintus-core/Cargo.toml
+          node scripts/build-core.js
+          node scripts/test-platform.cjs ${{ matrix.key }}
+          node native/codeintus-core/tests/test_binding.js
+      - name: Test musl on native Linux hardware as a non-root user
+        if: matrix.alpine
+        run: |
+          mkdir -p native/prebuilds
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/native/prebuilds:/out" -e TARGET=${{ matrix.key }} node:24-alpine sh -ec '
+            apk add --no-cache cargo rust build-base su-exec
+            mkdir /work
+            cp -R /src/native /src/scripts /work/
+            cd /work
+            chown -R node:node /work
+            export HOME=/home/node
+            rustc -vV
+            su-exec node cargo test --locked --manifest-path native/codeintus-core/Cargo.toml
+            su-exec node node scripts/build-core.js
+            su-exec node node scripts/test-platform.cjs "$TARGET"
+            su-exec node node native/codeintus-core/tests/test_binding.js
+            cp -R "native/prebuilds/$TARGET" /out/
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prebuild-${{ matrix.key }}
+          path: native/prebuilds/
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    needs: core
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prebuild-*
+          path: native/prebuilds
+          merge-multiple: true
+      - name: Compile TypeScript and build the production dashboard
+        run: |
+          npm ci
+          npm ci --prefix server
+          npm ci --prefix client
+          npm run build:agent
+          npm run build:server
+          node client/node_modules/typescript/bin/tsc -b client
+          npm run build:client
+      - name: Test the adapter, storage, watcher and inspectors
+        run: |
+          npm run verify:core
+          node scripts/test-native-integration.js
+          node scripts/test-storage-core.js
+          node scripts/test-watcher-integration.js
+          node scripts/test-pipeline-engine.js
+          node scripts/test-indexing-lifecycle.js
+          node scripts/test-project-graph-api.js
+          node scripts/test-seo-audit.cjs
+          node scripts/test-server-inspector.mjs
+      - name: Check all targets and pack once
+        run: |
+          npm run verify:package -- --all
+          mkdir artifacts
+          npm pack --pack-destination artifacts
+          cd artifacts
+          sha256sum *.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codeintus-npm
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  installed:
+    name: Installed CLI / ${{ matrix.key }}
+    needs: package
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy: *hosts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: codeintus-npm
+          path: artifacts
+      - uses: actions/setup-node@v6
+        if: ${{ !matrix.alpine }}
+        with:
+          node-version: 22.12.0
+          architecture: ${{ matrix.arch }}
+          package-manager-cache: false
+      - name: Install and run at the minimum Node version
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: node scripts/test-packed.cjs artifacts/*.tgz npm ${{ matrix.key }}
+      - uses: actions/setup-node@v6
+        if: ${{ !matrix.alpine }}
+        with: *node24
+      - name: Install and run under Node 24
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: node scripts/test-packed.cjs artifacts/*.tgz npm ${{ matrix.key }}
+      - name: Install and run without build tools in fresh Alpine images
+        if: matrix.alpine
+        run: |
+          for version in 22 24; do
+            docker run --rm --user node -v "$PWD:/src:ro" -w /src "node:$version-alpine" node scripts/test-packed.cjs artifacts/*.tgz npm ${{ matrix.key }}
+          done

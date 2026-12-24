@@ -106,7 +106,11 @@ pub fn scan_subtree_internal(
 }
 
 fn is_safe_relative_input(rel: &str) -> bool {
-    if rel.contains('\0') || rel.contains('\\') {
+    if rel.contains('\0')
+        || rel.contains('\\')
+        || rel.starts_with('/')
+        || (cfg!(windows) && rel.contains(':'))
+    {
         return false;
     }
     for seg in rel.split('/') {
@@ -125,8 +129,8 @@ pub fn get_entry_metadata_internal(
     if !root_path.exists() {
         return Err(ScannerError::PathNotFound(root_path_str.to_string()));
     }
-    let canonical_root = fs::canonicalize(root_path).unwrap_or_else(|_| root_path.to_path_buf());
-    let clean_rel = rel_path_str.trim().trim_matches('/');
+    let canonical_root = fs::canonicalize(root_path)?;
+    let clean_rel = rel_path_str.trim().trim_end_matches('/');
     if clean_rel.is_empty() || !is_safe_relative_input(clean_rel) {
         return Ok(None);
     }
@@ -229,11 +233,11 @@ pub fn scan_dir_internal(
         return Err(ScannerError::NotADirectory(root_path_str.to_string()));
     }
 
-    let canonical_root = fs::canonicalize(root_path).unwrap_or_else(|_| root_path.to_path_buf());
+    let canonical_root = fs::canonicalize(root_path)?;
 
     let target_dir = match sub_path_opt {
         Some(sub) if !sub.trim().is_empty() => {
-            let clean_sub = sub.trim().trim_matches('/');
+            let clean_sub = sub.trim().trim_end_matches('/');
             if !is_safe_relative_input(clean_sub) {
                 return Err(ScannerError::Pattern(format!(
                     "Subtree path escapes project root: {}",
@@ -254,7 +258,7 @@ pub fn scan_dir_internal(
         return Err(ScannerError::NotADirectory(sub_display.to_string()));
     }
 
-    let canonical_target = fs::canonicalize(&target_dir).unwrap_or(target_dir);
+    let canonical_target = fs::canonicalize(&target_dir)?;
     if !canonical_target.starts_with(&canonical_root) {
         return Err(ScannerError::Pattern(format!(
             "Subtree path '{}' resolves outside project root",
@@ -323,6 +327,13 @@ pub fn scan_dir_internal(
     builder.filter_entry(move |entry| {
         if entry.depth() == 0 {
             return true;
+        }
+
+        if follow_symlinks
+            && entry.path_is_symlink()
+            && !fs::canonicalize(entry.path()).is_ok_and(|p| p.starts_with(&filter_root))
+        {
+            return false;
         }
 
         let file_name = entry.file_name().to_string_lossy();
@@ -1018,6 +1029,16 @@ mod tests {
 
         #[cfg(unix)]
         {
+            std::os::unix::fs::symlink(&outside.path, td.path.join("outside_dir")).unwrap();
+            let followed = scan_project_internal(
+                &td.path_str(),
+                Some(ScanOptions {
+                    follow_symlinks: Some(true),
+                    ..Default::default()
+                }),
+            )
+            .unwrap();
+            assert_eq!(followed.total_files, 1);
             let link_path = td.path.join("outside_link.txt");
             std::os::unix::fs::symlink(outside.path.join("secret.txt"), &link_path).unwrap();
             assert!(
@@ -1033,6 +1054,7 @@ mod tests {
                 .is_none()
         );
         assert!(scan_subtree_internal(&td.path_str(), "../outside_target", None).is_err());
+        assert!(scan_subtree_internal(&td.path_str(), "/src", None).is_err());
 
         let scan = scan_project_internal(&td.path_str(), None).unwrap();
         assert_eq!(scan.total_files, 1);

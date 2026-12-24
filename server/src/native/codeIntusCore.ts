@@ -1,6 +1,3 @@
-import path from "node:path";
-import fs from "node:fs";
-
 /**
  * Information returned by CodeIntus Rust Core.
  */
@@ -1531,76 +1528,13 @@ interface NativeBinding {
 let nativeBinding: NativeBinding | null = null;
 let loadError: Error | null = null;
 
-function resolveCandidates(): string[] {
-  const platform = process.platform;
-  let dynamicLibName: string;
-  if (platform === "darwin") {
-    dynamicLibName = "libcodeintus_core.dylib";
-  } else if (platform === "win32") {
-    dynamicLibName = "codeintus_core.dll";
-  } else {
-    dynamicLibName = "libcodeintus_core.so";
-  }
-
-  return [
-    // 1. Packaged colocated with codeIntusCore.js (e.g. in server/dist/native/)
-    path.resolve(__dirname, "./codeintus_core.node"),
-    path.resolve(__dirname, "../codeintus_core.node"),
-    // 2. Direct .node file in native/codeintus-core/ (created by npm run build:core)
-    path.resolve(__dirname, "../../../native/codeintus-core/codeintus_core.node"),
-    // 3. Relative to server dist in production
-    path.resolve(__dirname, "../../native/codeintus-core/codeintus_core.node"),
-    // 4. Fallback: cargo target/release dynamic library
-    path.resolve(__dirname, `../../../native/codeintus-core/target/release/${dynamicLibName}`),
-    // 5. Fallback: cargo target/debug dynamic library
-    path.resolve(__dirname, `../../../native/codeintus-core/target/debug/${dynamicLibName}`),
-  ];
-}
-
-function loadNativeBinding(): NativeBinding | null {
-  const candidates = resolveCandidates();
-
-  for (const candidate of candidates) {
-    if (!fs.existsSync(candidate)) {
-      continue;
-    }
-
-    try {
-      if (candidate.endsWith(".node")) {
-        // Standard Node.js native addon
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        return require(candidate) as NativeBinding;
-      }
-
-      // Dynamic library loaded directly via process.dlopen
-      const mod = { exports: {} as Partial<NativeBinding> };
-      process.dlopen(mod as unknown as NodeModule, candidate);
-      if (
-        typeof mod.exports.getCoreInfo === "function" &&
-        typeof mod.exports.scanProject === "function"
-      ) {
-        return mod.exports as NativeBinding;
-      }
-    } catch (err) {
-      loadError = err instanceof Error ? err : new Error(String(err));
-    }
-  }
-
-  if (!loadError) {
-    loadError = new Error(
-      `Native module "codeintus_core" not found. Searched in:\n${candidates.map((c) => `  - ${c}`).join("\n")}\nRun "npm run build:core" to compile the Rust module.`
-    );
-  }
-
-  return null;
-}
-
-// Attempt to load binding once at module initialization time
+// The compiled adapter and ts-node source have the same depth relative to
+// the package root. Never search the inspected project for executable code.
 try {
-  nativeBinding = loadNativeBinding();
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  nativeBinding = require("../../../native/loader.cjs").load() as NativeBinding;
 } catch (err) {
   loadError = err instanceof Error ? err : new Error(String(err));
-  nativeBinding = null;
 }
 
 /**

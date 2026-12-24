@@ -12,12 +12,11 @@ const fs = require("node:fs");
 
 const rootDir = path.resolve(__dirname, "..");
 const serverDistEntry = path.join(rootDir, "server/dist/native/codeIntusCore.js");
-const { syncServerDistBinary, serverDistDstPath } = require("./build-core");
+const { binaryPath } = require("../native/loader.cjs");
+const serverDistDstPath = binaryPath();
 
 console.log("Verifying Rust Core native addon for production build...");
 
-// Ensure the binary is synced into server/dist/native/ for packaging
-syncServerDistBinary();
 
 if (!fs.existsSync(serverDistEntry)) {
   console.error(`\x1b[31m✗\x1b[0m Server dist not found at ${serverDistEntry}. Compile server before verifying.`);

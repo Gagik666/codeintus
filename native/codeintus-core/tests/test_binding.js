@@ -1,7 +1,5 @@
 const assert = require("assert");
-const path = require("path");
-
-const nodePath = path.resolve(__dirname, "../codeintus_core.node");
+const nodePath = require("../../loader.cjs").binaryPath();
 
 try {
   const core = require(nodePath);

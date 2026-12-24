@@ -834,8 +834,8 @@ export async function installAgent(targetDir: string, projectId: string): Promis
 
     // Place the agent file at the project root (or src/ if entry is under src/).
     // Never place it inside app/ (expo-router would try to route it).
-    const relToRoot  = path.relative(targetDir, path.dirname(targetFile));
-    const agentDir   = relToRoot.startsWith("app") || relToRoot.startsWith("src/app")
+    const relToRoot = path.relative(targetDir, path.dirname(targetFile)).split(path.sep).join("/");
+    const agentDir   = /^(?:src\/)?app(?:\/|$)/.test(relToRoot)
       // expo-router: entry is in app/ — put agent at project root instead
       ? targetDir
       : path.dirname(targetFile);
@@ -846,7 +846,7 @@ export async function installAgent(targetDir: string, projectId: string): Promis
     let agentImportPath = AGENT_IMPORT_MARKER; // default: "./codeIntusAgent"
     if (agentDir !== path.dirname(targetFile)) {
       // entry is in app/, agent is at root → relative path from entry to root
-      const rel = path.relative(path.dirname(targetFile), agentDir);
+      const rel = path.relative(path.dirname(targetFile), agentDir).split(path.sep).join("/");
       agentImportPath = (rel.startsWith(".") ? rel : "./" + rel) + "/codeIntusAgent";
     }
 

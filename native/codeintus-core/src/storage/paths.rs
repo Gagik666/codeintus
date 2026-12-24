@@ -278,15 +278,25 @@ mod sha256_tests {
     }
 }
 
+// Match Node's realpath for drive and UNC paths. Removing the prefix
+// blindly would turn a UNC share into a relative path beginning with "UNC".
+#[cfg(any(windows, test))]
+fn windows_path(raw: &str) -> PathBuf {
+    if let Some(share) = raw.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{share}"));
+    }
+    if let Some(drive) = raw.strip_prefix(r"\\?\") {
+        if drive.as_bytes().get(1..3) == Some(b":\\") {
+            return PathBuf::from(drive);
+        }
+    }
+    PathBuf::from(raw)
+}
+
 pub fn normalize_canonical_path(path: &Path) -> Result<PathBuf, StorageError> {
     let canonical = fs::canonicalize(path)?;
     #[cfg(windows)]
-    {
-        let raw = canonical.to_string_lossy();
-        if let Some(stripped) = raw.strip_prefix(r"\\?\") {
-            return Ok(PathBuf::from(stripped));
-        }
-    }
+    let canonical = windows_path(&canonical.to_string_lossy());
     Ok(canonical)
 }
 
@@ -496,7 +506,10 @@ pub fn validate_relative_path(rel_path: &str) -> Result<(), StorageError> {
             MAX_RELATIVE_PATH_BYTES
         )));
     }
-    if rel_path.contains('\0') || rel_path.contains('\\') {
+    if rel_path.contains('\0')
+        || rel_path.contains('\\')
+        || (cfg!(windows) && rel_path.contains(':'))
+    {
         return Err(StorageError::InvalidRelativePath(rel_path.to_string()));
     }
     if rel_path.starts_with('/') || rel_path.ends_with('/') {
@@ -522,5 +535,37 @@ pub fn validate_entry_type(entry_type: &str) -> Result<(), StorageError> {
             "Invalid entry_type '{}'; expected 'file' or 'folder'",
             entry_type
         )))
+    }
+}
+
+#[cfg(test)]
+mod platform_tests {
+    use super::*;
+    #[test]
+    fn preserves_absolute_drive_and_unc_paths() {
+        assert_eq!(
+            windows_path(r"\\?\D:\dev folder\app"),
+            PathBuf::from(r"D:\dev folder\app")
+        );
+        assert_eq!(
+            windows_path(r"\\?\UNC\host\share\app"),
+            PathBuf::from(r"\\host\share\app")
+        );
+        assert_eq!(
+            windows_path(r"\\?\Volume{test}\app"),
+            PathBuf::from(r"\\?\Volume{test}\app")
+        );
+    }
+
+    #[test]
+    fn validates_storage_paths() {
+        assert!(validate_relative_path("src/café/test file.ts").is_ok());
+        for bad in ["../outside", "/root", r"src\file.ts", "src//test"] {
+            assert!(validate_relative_path(bad).is_err());
+        }
+        #[cfg(windows)]
+        for bad in ["C:/other", "C:other", "src/file:stream"] {
+            assert!(validate_relative_path(bad).is_err());
+        }
     }
 }

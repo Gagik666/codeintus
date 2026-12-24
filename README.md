@@ -27,9 +27,13 @@ https://github.com/user-attachments/assets/a45a1797-62bf-4d24-b789-09e9d21d0eeb
 
 ## Quick start
 
-### 1. Build from source
+### 1. Install CodeIntus
 
-Use Node.js 24, npm, TypeScript 5.9 (`tsc` on your PATH), Rust with Cargo and a native linker. Build on the machine where you plan to run CodeIntus. The [compatibility notes](#compatibility) explain the native binary requirement.
+Use **Node.js 22.12 or later**. Node.js 24 is recommended. Check the [platform table](#compatibility) before installing.
+
+**After this Beta is published**, install the exact version with `npm install --global codeintus@1.0.6-beta.1`. To try a reviewed CI tarball before publication, run `npm install --global ./codeintus-1.0.6-beta.1.tgz` from its download directory. The package uses a precompiled Rust Core. No Rust, Cargo, compiler or installation script is needed when the matching addon is present.
+
+**Building from source** requires Git, npm, Rust with Cargo and a native C toolchain. The server lockfile supplies TypeScript. Build on the machine where you will run CodeIntus.
 
 ```bash
 git clone https://github.com/Gagik666/codeintus.git
@@ -43,11 +47,9 @@ npm link
 
 `npm link` makes the local build available as `codeintus` through npm’s global bin directory. To skip linking, run `node bin/cli.js /path/to/project` from the built checkout.
 
-**After this Beta is published**, users on the matching macOS ARM64 host can install the exact release with `npm install --global codeintus@1.0.6-beta.1` and skip the source build and link steps.
-
 ### 2. Open your project
 
-In the application directory, run `codeintus .`. Open the URL printed by the CLI if the dashboard does not open automatically. The CLI tries port `3333` first and finds a free port if needed. To request another port, run `PORT=4444 codeintus .` in a POSIX shell.
+In the application directory, run `codeintus .`. Open the URL printed by the CLI if the dashboard does not open automatically. The CLI tries port `3333` first and finds a free port if needed. To request another port, run `PORT=4444 codeintus .` in a POSIX shell. In PowerShell, set `$env:PORT = "4444"` before running `codeintus .`. Set `CODEINTUS_NO_OPEN=1` for a headless session.
 
 You can browse files and inspect the project graph without instrumenting the app. Indexing starts when the project opens.
 
@@ -100,7 +102,19 @@ Keep CodeIntus running and verify access from the host. See [Skill installation]
 
 ## Compatibility
 
-**Verified build host:** macOS on Apple silicon with Node.js 24. The current build packages one native addon for that host. Although the package manifest lists Node.js 18 as its minimum, the locked dependencies require newer versions. Use Node.js 24 for this Beta. Intel macOS, Linux, Windows and other Node.js versions remain unverified. Build from source for your own platform and check `npm run verify:core` before use.
+The loader selects the OS and CPU of the **running Node.js process**. Linux uses separate builds for glibc and musl. A source build produces one target. The release workflow combines eight builds into one npm tarball and installs that same artifact on each target.
+
+| Platform | CPU | Packed runtime status for this Beta |
+| --- | --- | --- |
+| macOS | ARM64 | Verified locally on Apple silicon |
+| macOS | x64 | Pending Intel runner |
+| Linux, glibc | x64, ARM64 | Pending Ubuntu 22.04 runners |
+| Linux, musl | x64, ARM64 | Pending Alpine containers on native runners |
+| Windows, MSVC | x64, ARM64 | Pending native runners, ARM64 experimental |
+
+The local package passed with npm on Node.js 22.12.0, 22.22.2, 24.22.1 and 26.13.0. pnpm 10 and Bun 1.5 were also tested as package managers with Node.js 24 running the CLI. Running the CLI directly under the Bun runtime is unverified. Other operating systems, 32-bit CPUs and other Linux C libraries have no packaged target.
+
+**If startup fails**, run `node -p "process.platform + ' ' + process.arch + ' ' + process.version"`. Check that the package includes `native/prebuilds/<target>/codeintus_core.node` for that runtime. On Linux the loader needs readable `/proc/self/maps` or Node diagnostic reports. Reinstall the complete artifact if an addon is missing or damaged. For a checkout, run `npm run build` and `npm run verify:core`. See the [native build guide](https://github.com/Gagik666/codeintus/blob/master/CONTRIBUTING.md#native-distribution) for platform limits and verification.
 
 | Connected app runtime | Network and Console | Local SEO audit |
 | --- | --- | --- |

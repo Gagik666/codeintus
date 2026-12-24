@@ -19,6 +19,12 @@ app.get(["/social-preview", "/social-preview/standalone"], (_req, res) =>
   res.sendFile("index.html", { root }),
 );
 app.use("/assets", express.static(path.join(root, "assets")));
-app.listen(port, "127.0.0.1", () =>
+const server = app.listen(port, "127.0.0.1", () =>
   console.log(`ready on http://localhost:${port}/social-preview/standalone`),
 );
+
+if (process.send) {
+  const stop = () => server.close(() => process.exit(0));
+  process.on("disconnect", stop);
+  process.on("message", message => { if (message === "shutdown") stop(); });
+}

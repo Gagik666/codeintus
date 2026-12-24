@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
+const devPort = Number(process.env.CODEINTUS_DEV_PORT || 3333);
+
 export default defineConfig({
   root: path.resolve(__dirname),
   plugins: [react()],
@@ -36,15 +38,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:3333',
+        target: 'http://127.0.0.1:' + devPort,
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://localhost:3333',
+        target: 'ws://127.0.0.1:' + devPort,
         ws: true,
       },
       '/debug': {
-        target: 'ws://localhost:3333',
+        target: 'ws://127.0.0.1:' + devPort,
         ws: true,
       },
     },

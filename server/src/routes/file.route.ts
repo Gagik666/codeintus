@@ -10,21 +10,27 @@ const resolveAndGuard = (
   targetDir: string,
   filePath: string,
 ): { absolute: string } | { error: string; status: number } => {
-  if (!filePath) return { error: "path query param is required", status: 400 };
-
-  const absolute = path.resolve(targetDir, filePath);
-  const root = path.resolve(targetDir);
-
-  // path traversal guard
-  if (!absolute.startsWith(root + path.sep) && absolute !== root) {
-    return { error: "Access denied", status: 403 };
+  if (typeof filePath !== "string" || !filePath || filePath.includes("\0")) {
+    return { error: "path query param is required", status: 400 };
   }
-
-  if (!fs.existsSync(absolute)) {
+  const root = path.resolve(targetDir);
+  const absolute = path.resolve(root, filePath);
+  const outside = (base: string, target: string) => {
+    const rel = path.relative(base, target);
+    return path.isAbsolute(rel) || rel === ".." || rel.startsWith(".." + path.sep);
+  };
+  const denied = { error: "Access denied", status: 403 };
+  if (outside(root, absolute)) return denied;
+  if (process.platform === "win32" && path.relative(root, absolute).includes(":")) return denied;
+  try {
+    // Resolve both paths so a symlinked checkout works, but an external
+    // symlink, junction or different Windows drive cannot escape the root.
+    const canonical = fs.realpathSync.native(absolute);
+    if (outside(fs.realpathSync.native(root), canonical)) return denied;
+    return { absolute: canonical };
+  } catch {
     return { error: "File not found", status: 404 };
   }
-
-  return { absolute };
 };
 
 // ─── GET /api/file — JSON {path, content} ────────────────────────────────────

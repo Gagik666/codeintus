@@ -75,3 +75,6 @@ coverage/
 *-benchmark-results.json
 *.cpuprofile
 *.heapsnapshot
+
+# Target-specific Node-API builds
+/native/prebuilds/

@@ -20,7 +20,7 @@
     ],
     "license": "MIT",
     "engines": {
-        "node": ">=18.0.0"
+        "node": ">=22.12.0"
     },
     "bin": {
         "codeintus": "bin/cli.js"
@@ -29,6 +29,9 @@
     "files": [
         "bin",
         "server/dist",
+        "!server/dist/**/*.node",
+        "native/loader.cjs",
+        "native/prebuilds/*/codeintus_core.node",
         "!server/dist/offline",
         "!server/dist/offline/**",
         "client/dist",
@@ -39,7 +42,11 @@
         "dev": "node scripts/ensure-core.js --dev && concurrently \"npm run dev --prefix client\" \"npm run dev --prefix server\"",
         "build:core": "node scripts/build-core.js",
         "verify:core": "node scripts/verify-core.js",
-        "test:core": "cargo test --manifest-path native/codeintus-core/Cargo.toml && node native/codeintus-core/tests/test_binding.js && node scripts/test-native-integration.js && node scripts/test-scanner-parity.js && node scripts/test-watcher-integration.js && node scripts/test-incremental-tree.js && node scripts/test-tree-hardening.js && node scripts/test-storage-core.js && node scripts/test-pipeline-engine.js && node scripts/test-project-discovery.js && node scripts/test-file-classification.js && node scripts/test-source-parsing.js && node scripts/test-symbol-index.js && node scripts/test-dependency-index.js && node scripts/test-project-graph.js && node scripts/test-knowledge-layer.js && node scripts/test-skills.js && node scripts/test-agent-integration.js && node scripts/test-indexing-lifecycle.js && node scripts/test-indexing-ui.mjs && node scripts/test-project-graph-api.js && node scripts/test-project-graph-ui.mjs && node scripts/test-external-editor.js",
+        "verify:package": "node scripts/verify-package.cjs",
+        "prepublishOnly": "npm run verify:package -- --all",
+        "test:platform": "node scripts/test-platform.cjs",
+        "test:packed": "node scripts/test-packed.cjs",
+        "test:core": "cargo test --locked --manifest-path native/codeintus-core/Cargo.toml && node native/codeintus-core/tests/test_binding.js && node scripts/test-native-integration.js && node scripts/test-scanner-parity.js && node scripts/test-watcher-integration.js && node scripts/test-incremental-tree.js && node scripts/test-tree-hardening.js && node scripts/test-storage-core.js && node scripts/test-pipeline-engine.js && node scripts/test-project-discovery.js && node scripts/test-file-classification.js && node scripts/test-source-parsing.js && node scripts/test-symbol-index.js && node scripts/test-dependency-index.js && node scripts/test-project-graph.js && node scripts/test-knowledge-layer.js && node scripts/test-skills.js && node scripts/test-agent-integration.js && node scripts/test-indexing-lifecycle.js && node scripts/test-indexing-ui.mjs && node scripts/test-project-graph-api.js && node scripts/test-project-graph-ui.mjs && node scripts/test-external-editor.js",
         "test:cors": "npm run build:agent && npm run build:server && node scripts/test-cors-proxy.cjs",
         "test:agent-integration": "node scripts/test-agent-integration.js",
         "test:editor": "node scripts/test-external-editor.js",
@@ -81,9 +88,9 @@
         "bench:classify": "node scripts/benchmark-file-classification.js",
         "lint:core": "cargo clippy --manifest-path native/codeintus-core/Cargo.toml -- -D warnings",
         "fmt:core": "cargo fmt --manifest-path native/codeintus-core/Cargo.toml --check",
-        "build:server": "tsc -p server/tsconfig.json",
+        "build:server": "node server/node_modules/typescript/bin/tsc -p server/tsconfig.json",
         "build:client": "vite build --config client/vite.config.ts",
-        "build:agent": "tsc -p codeIntusAgent/tsconfig.json && esbuild codeIntusAgent-dist/server.js --bundle --platform=node --format=cjs --define:process.env.WS_NO_BUFFER_UTIL=true --define:process.env.WS_NO_UTF_8_VALIDATE=true --outfile=codeIntusAgent-dist/server.cjs",
+        "build:agent": "node server/node_modules/typescript/bin/tsc -p codeIntusAgent/tsconfig.json && esbuild codeIntusAgent-dist/server.js --bundle --platform=node --format=cjs --define:process.env.WS_NO_BUFFER_UTIL=true --define:process.env.WS_NO_UTF_8_VALIDATE=true --outfile=codeIntusAgent-dist/server.cjs",
         "build": "npm run build:core && npm run build:agent && npm run build:server && npm run build:client && npm run verify:core",
         "start": "node server/dist/index.js",
         "codeintus": "node bin/cli.js ."

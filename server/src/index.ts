@@ -14,7 +14,7 @@ import { createGraphRoutes } from './routes/graph.route';
 import { createEditorRoutes } from './routes/editor.route';
 import { installedNextProjectId } from './utils/agent/agentInstaller';
 import { setupDebugHub } from './utils/agent/debugHub';
-import { listFilesCursor } from './native/codeIntusCore';
+import { getCoreLoadError, listFilesCursor } from './native/codeIntusCore';
 import { correlateRuntimeStackToWorkspaceAsync } from './skills/runtimeSourceCorrelator';
 import { getProductionLifecycleController } from './utils/indexer/projectLifecycle';
 import {
@@ -28,6 +28,12 @@ import {
 import { createUiOriginPolicy } from './utils/security/uiOriginPolicy';
 
 import { createCorsProxy, corsProxyAvailable } from "./routes/corsProxy";
+
+const coreError = getCoreLoadError();
+if (coreError) {
+    process.stderr.write('[codeintus] ' + coreError.message + '\n');
+    process.exit(1);
+}
 
 // Only the local CLI or a development server can offer runtime approval.
 // Read launch settings before loading any project .env file.
@@ -214,5 +220,10 @@ const shutdown = async () => {
     });
     setTimeout(() => process.exit(0), 1500).unref();
 };
+// IPC shutdown lets the CLI flush the watcher and SQLite on Windows too.
+if (process.send) {
+    process.on('message', message => { if (message === 'shutdown') void shutdown(); });
+    process.on('disconnect', () => void shutdown());
+}
 process.on('SIGINT', () => void shutdown());
 process.on('SIGTERM', () => void shutdown());

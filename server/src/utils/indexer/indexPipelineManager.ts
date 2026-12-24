@@ -1200,8 +1200,12 @@ export class IndexPipelineManager {
     const running = project.runningStages.get(stageId);
     if (running) {
       cancelled = true;
-      this.bumpStageGeneration(project, stageId);
-      running.controller.abort(new StageCancelledError(stageId, reason));
+      if (!running.controller.signal.aborted) {
+        // The cancellation owns its generation. A later watcher invalidation
+        // must still supersede this write while SQLite is flushing.
+        running.generation = this.bumpStageGeneration(project, stageId);
+        running.controller.abort(new StageCancelledError(stageId, reason));
+      }
       await running.promise;
     }
 
@@ -1666,7 +1670,7 @@ export class IndexPipelineManager {
                 completedAtMs: null,
               })
             );
-            if (this.getStageGeneration(project, stage.id) === startGeneration) {
+            if (this.getStageGeneration(project, stage.id) === executionEntry.generation) {
               project.stageStates.set(stage.id, saved);
             }
             this.emitLifecycleEvent(project, isInvalidatedAbort ? "stage_stale" : "stage_failed", {

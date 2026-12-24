@@ -17,7 +17,7 @@ CodeIntus has two independent sources of information. Opening a project starts l
 
 ## Follow a file change
 
-1. [Rust Core](native/codeintus-core/src) exposes the scanner, watcher and SQLite storage through [the Node.js binding](server/src/native/codeIntusCore.ts). The native build uses Cargo and Node-API.
+1. [Rust Core](native/codeintus-core/src) exposes the scanner, watcher and SQLite storage through [the Node.js binding](server/src/native/codeIntusCore.ts). Cargo builds the Node-API addon. The [loader](native/loader.cjs) resolves a precompiled binary in `native/prebuilds/<target>/` relative to the package. See [native distribution](CONTRIBUTING.md#native-distribution) for build and installation checks.
 2. [The watcher](server/src/utils/watcher/watcherService.ts) prefers the native backend and can fall back to Chokidar. It coalesces events, updates the [incremental tree](server/src/utils/tree) and notifies the dashboard over `/ws`. [File utilities](server/src/utils/file) handle ignore rules and tree construction.
 3. [Project lifecycle](server/src/utils/indexer/projectLifecycle.ts) coordinates the project index. The [pipeline manager](server/src/utils/indexer/indexPipelineManager.ts) runs [stages](server/src/utils/indexer/stages) for discovery, classification, source parsing, symbols, dependencies, literals, references, graph construction and knowledge indexing.
 4. The [storage layer](native/codeintus-core/src/storage) keeps project data in a local SQLite database. The [knowledge layer](server/src/utils/indexer/knowledge) selects relevant source excerpts, checks relationships and fits results into a requested budget.

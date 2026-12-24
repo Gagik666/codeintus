@@ -43,6 +43,9 @@ const {
   KNOWLEDGE_INDEX_STAGE_ID,
 } = require("../server/dist/utils/indexer");
 const { createLiteralIndexStage, LITERAL_INDEX_STAGE_ID } = require("../server/dist/utils/indexer/stages/literalIndexStage");
+const { createReferenceIndexStage, REFERENCE_INDEX_STAGE_ID } = require("../server/dist/utils/indexer/stages/referenceIndexStage");
+// Snapshot helpers append registered stages outside the canonical display list.
+const productionStages = [...CANONICAL_STAGE_ORDER, REFERENCE_INDEX_STAGE_ID];
 const { createIndexingRoutes } = require("../server/dist/routes/indexing.route");
 
 const TEST_CACHE_ROOT = path.resolve("node_modules/.cache/p9-lifecycle-tests");
@@ -480,8 +483,8 @@ async function runFirstOpenAndPersistenceTests() {
     assert.equal(statusRes.status, 200);
     const snap = await statusRes.json();
     assert.equal(snap.overallStatus, "ready");
-    assert.equal(snap.completedStages, 7);
-    assert.equal(snap.totalStages, 7);
+    assert.equal(snap.completedStages, productionStages.length);
+    assert.equal(snap.totalStages, productionStages.length);
     assert.equal(snap.stages.every((s) => s.status === "completed"), true);
     assert.ok(typeof snap.readyAt === "number" && snap.readyAt > 0);
   } finally {
@@ -531,14 +534,14 @@ async function runFirstOpenAndPersistenceTests() {
 
     const snap = await (await fetch(`${srv.baseUrl}/api/projects/${projectId}/indexing/status`)).json();
     assert.equal(snap.overallStatus, "ready");
-    assert.equal(snap.completedStages, 7);
-    assert.deepEqual(snap.stages.map((s) => s.stageId), CANONICAL_STAGE_ORDER);
+    assert.equal(snap.completedStages, productionStages.length);
+    assert.deepEqual(snap.stages.map((s) => s.stageId), productionStages);
     assert.ok(snap.stages[0].progress.processedItems >= 5, "Project Discovery should process files");
     assert.ok(snap.stages[2].progress.processedItems >= 3, "Source Parsing should parse TS/TSX files");
 
     // Verify SQLite parity with Rust SQLite storage core
     const dbStates = await listStageStates(handle.canonicalRoot);
-    assert.equal(dbStates.length, 7);
+    assert.equal(dbStates.length, productionStages.length);
     for (const dbState of dbStates) {
       assert.equal(dbState.status, "completed");
       const uiStage = snap.stages.find((s) => s.stageId === dbState.stageId);
@@ -736,23 +739,25 @@ async function runFailureRetryCancellationMultiProjectAndCloseTests() {
   const srv = await startTestHttpServer(lifecycle);
 
   try {
-    // 4A. Switching active watched project + concurrent multi-project IndexPipelineManager isolation
-    const handleA = await lifecycle.openProject(projA);
+    // 4A. Concurrent watched projects and IndexPipelineManager isolation
+    const handleA = await lifecycle.openProject(projA, undefined, { projectId: "sample-a" });
     await handleA.startupPromise;
     await lifecycle.pipelineManager.waitForProjectIdle(handleA.canonicalRoot, 15000);
     const activeA = await (await fetch(`${srv.baseUrl}/api/projects/active`)).json();
     assert.equal(activeA.projects.length, 1);
     const idA = activeA.activeProjectId;
 
-    // Opening projB switches the active watcher project cleanly without leaving projA active in watcher
-    const handleB = await lifecycle.openProject(projB);
+    // Both projects stay registered until their individual handles are closed.
+    const handleB = await lifecycle.openProject(projB, undefined, { projectId: "sample-b" });
     await handleB.startupPromise;
     await lifecycle.pipelineManager.waitForProjectIdle(handleB.canonicalRoot, 15000);
 
     const activeList = await (await fetch(`${srv.baseUrl}/api/projects/active`)).json();
-    assert.equal(activeList.projects.length, 1);
-    const idB = activeList.activeProjectId;
-    assert.equal(activeList.projects[0].projectName, path.basename(projB));
+    assert.equal(activeList.projects.length, 2);
+    assert.equal(activeList.activeProjectId, activeList.projects[0].projectId);
+    assert.equal(activeList.projects.find(p => p.projectId === idA)?.projectName, path.basename(projA));
+    const idB = activeList.projects.find(p => p.projectName === path.basename(projB))?.projectId;
+    assert.ok(idB && idB !== idA);
 
     // Also verify IndexPipelineManager manages projA and projB concurrently with strict snapshot/event isolation
     await lifecycle.pipelineManager.startProjectIndexing(handleA.canonicalRoot, {
@@ -780,6 +785,7 @@ async function runFailureRetryCancellationMultiProjectAndCloseTests() {
       createSymbolIndexStage(),
       createLiteralIndexStage(),
       createDependencyIndexStage(),
+      createReferenceIndexStage(),
       {
         ...baseGraphStage,
         version: 99,
@@ -889,6 +895,7 @@ async function runFailureRetryCancellationMultiProjectAndCloseTests() {
       createSymbolIndexStage(),
       createLiteralIndexStage(),
       createDependencyIndexStage(),
+      createReferenceIndexStage(),
       createProjectGraphStage(),
       {
         ...baseKnStage,
@@ -946,7 +953,7 @@ async function runFailureRetryCancellationMultiProjectAndCloseTests() {
     const unsubStop = lifecycle.pipelineManager.onLifecycleEvent((ev) => {
       if (
         ev.type === "indexing_stopped" &&
-        ev.snapshot?.projectName === path.basename(projB)
+        ev.projectId === idB
       ) {
         stoppedEvent = ev;
       }
@@ -956,7 +963,11 @@ async function runFailureRetryCancellationMultiProjectAndCloseTests() {
     assert.ok(stoppedEvent, "Closing a project must emit indexing_stopped lifecycle event");
 
     const afterCloseActive = await (await fetch(`${srv.baseUrl}/api/projects/active`)).json();
-    assert.equal(afterCloseActive.projects.length, 0);
+    assert.deepEqual(afterCloseActive.projects.map(p => p.projectName), [path.basename(projA)]);
+    assert.notEqual(afterCloseActive.activeProjectId, idB);
+    await handleA.close();
+    const closed = await (await fetch(`${srv.baseUrl}/api/projects/active`)).json();
+    assert.deepEqual(closed, { activeProjectId: null, projects: [] });
   } finally {
     await lifecycle.shutdown().catch(() => {});
     await srv.close().catch(() => {});

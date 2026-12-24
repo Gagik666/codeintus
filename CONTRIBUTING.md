@@ -4,13 +4,12 @@ Start with a small example that reproduces the issue. Include the build host, No
 
 ## Build a checkout
 
-Use Git, Node.js 24 with npm, TypeScript 5.9 on your PATH, and Rust with Cargo and a native linker. On macOS, the Xcode Command Line Tools provide the linker. The verified host is Apple silicon running macOS. See [compatibility](README.md#compatibility) before using a binary built elsewhere.
+Use Git, Node.js 24 with npm, and Rust with Cargo and a native linker. On macOS, the Xcode Command Line Tools provide the linker. The verified host is Apple silicon running macOS. See [compatibility](README.md#compatibility) before using a binary built elsewhere.
 
 ```bash
 git clone https://github.com/Gagik666/codeintus.git
 cd codeintus
 node --version
-tsc --version
 cargo --version
 npm ci
 npm ci --prefix client
@@ -18,7 +17,7 @@ npm ci --prefix server
 npm run build
 ```
 
-The three npm projects have separate lockfiles. The root manifest allows Node.js 18, but the locked `chokidar` requires at least 20.19.0 and `open` requires at least 20. Use the verified Node.js 24 environment. The root build runs `build:core`, `build:agent`, `build:server`, `build:client` and `verify:core` in order. The last step loads the packaged native addon and runs a scan.
+The three npm projects have separate lockfiles. The root build uses TypeScript from the server installation and runs `build:core`, `build:agent`, `build:server`, `build:client` and `verify:core` in order. The last step loads the packaged native addon and runs a scan. The runtime floor is Node.js 22.12. The locked `image-size` requires Node 22 and the CommonJS server loads ESM dependencies.
 
 ## Run and develop
 
@@ -41,6 +40,7 @@ After editing the runtime agent, run `npm run build:agent`, refresh the installa
 ```text
 codeintus/
 ├── bin/cli.js                 CLI, project selection and startup
+├── native/loader.cjs         Node-API target selection and loading
 ├── native/codeintus-core/     Rust scanner, watcher and SQLite storage
 ├── codeIntusAgent/            Client interceptors and Node.js server agent
 ├── server/src/
@@ -122,20 +122,60 @@ The [Beta release policy](AGENTS.md#beta-release-policy) applies until the owner
 
 1. Before choosing any future version, check `npm view codeintus versions dist-tags --json`. Verify any registry error before assuming a name or version is free. Increment the Beta number for the same target. Start a new unreleased target at `-beta.1`.
 2. Keep `package.json`, the root `package-lock.json` and the fallback in `server/src/skills/skillGenerator.ts` synchronized. Retain `publishConfig.tag` as `beta`, the README badge and the Beta notice.
-3. Run `npm run build` and `npm pack --dry-run` from the root. Inspect the file list, native platform and packaged README. Check that every public image and guide resolves on GitHub before publishing.
-4. Wait for explicit publication approval. The authorized release command is `npm publish --tag beta`. Never assign a Beta to `latest`.
+3. Run the [native distribution workflow](#native-distribution) for the reviewed commit. Require all eight runtime jobs to pass, verify the checksum and inspect the packaged README and public links. A local host-only build cannot qualify for this release.
+4. Wait for explicit publication approval. For an approved release, publish only the verified tarball with `npm publish ./codeintus-1.0.6-beta.1.tgz --tag beta`. Never assign a Beta to `latest`.
 
 ### Expected package contents
 
-The macOS ARM64 dry run for this Beta listed 143 files. Bundled asset names and counts can change with a rebuild.
+A clean macOS ARM64 pack listed 144 files. The complete tarball adds seven foreign addons. Dashboard chunk names and counts can vary.
 
-| Path | Files | Purpose |
+| Path | Local files | Purpose |
 | --- | ---: | --- |
 | `bin/cli.js` | 1 | CLI entry point |
-| `server/dist/` | 114 | Compiled API, Skills, MCP, social server and native addon |
+| `server/dist/` | 113 | Compiled API, native adapter, Skills, MCP and social server |
+| `native/loader.cjs` | 1 | Exact platform selection |
+| `native/prebuilds/<target>/codeintus_core.node` | 1 | One local build or eight release builds |
 | `client/dist/` | 15 | Dashboard HTML, scripts, styles and icons |
 | `client/public/assets/codeintus.webp` | 1 | Logo |
-| `codeIntusAgent-dist/` | 10 | Compiled client agent, interceptors and server entries including `server.cjs` |
-| `package.json` and `README.md` | 2 | Package metadata and shared documentation |
+| `codeIntusAgent-dist/` | 10 | Client interceptors and server entries including `server.cjs` |
+| `package.json` and `README.md` | 2 | Metadata and shared documentation |
 
-The package excludes the source trees, Rust build directory, offline server output, tests, reports and screenshot files. The README loads screenshots from public GitHub URLs. A tarball built on Apple silicon contains a macOS ARM64 addon. Verify compatibility before distributing it for another host.
+The package excludes Rust sources, Cargo output, legacy server binaries, offline server output, development scripts, tests, reports and promotional media. The README uses public GitHub assets.
+
+## Native distribution
+
+[The loader](native/loader.cjs) maps Node platform, architecture and Linux libc to the Rust target triple. Emulated processes use the process architecture. The Node-API addon includes SQLite. Installation requires no binary download hook. A missing or incompatible addon stops dashboard startup with a diagnostic. Never substitute an addon from the inspected project.
+
+- **Build hosts** need stable Rust, Cargo and a native linker. Use Xcode Command Line Tools on macOS, a C build toolchain on Linux and Visual Studio C++ Build Tools with the matching MSVC architecture and Windows SDK on Windows. The musl build enables dynamic linking for the Node addon.
+- **Linux** checks the mapped loader and then Node's diagnostic report. Ubuntu 22.04 and the Node Alpine images are CI baselines. Older glibc, other musl distributions, network filesystems and restricted containers need independent validation. Linux uses per-directory inotify watches and a bounded worker for new directories. Check inotify limits if a rescan is requested. The Rust watcher can fall back to bounded polling.
+- **Windows** needs write access to the user data directory and the appropriate MSVC runtime. Stop running dashboards before replacing a locked addon. Test UNC shares, long paths and enterprise ACLs separately. Keep the runtime directory private using Windows ACLs. Optional diagnostic output can be unavailable where Unix permission checks cannot be satisfied.
+- **Storage** uses the platform's application data location. For isolated runs set `CODEINTUS_DATA_DIR` and `CODEINTUS_RUNTIME_DIR` to separate private absolute directories outside the project. The second contains local session credentials.
+
+After a source build, check the host package from the repository root.
+
+```bash
+npm run test:platform
+npm run verify:package
+npm pack --dry-run
+npm pack
+npm run test:packed -- ./codeintus-1.0.6-beta.1.tgz
+```
+
+The [packed test](scripts/test-packed.cjs) creates a temporary project with spaces and Unicode, restricts PATH, disables installation scripts and tests CLI startup, the dashboard bundle, indexing, graph edges, watcher delivery, external link rejection, agent installation, server console and network events, shutdown and removal. Pass an absolute path to a pnpm or Bun executable as the second argument on macOS. With Playwright already available and Chrome installed, append `npm --browser` after the tarball path for the rendered dashboard and browser console, network and SEO checks.
+
+The [workflow](.github/workflows/native.yml) runs on pull requests, pushes to master and manual dispatch. It builds each target on matching hardware, runs locked Rust tests and loads the Node binding. Alpine uses Docker on each Linux CPU. A separate job combines the eight prebuild artifacts with compiled TypeScript, agents and dashboard, checks `npm run verify:package -- --all`, then packs once. The final jobs verify the checksum and target and run the installed CLI under Node 22 and 24. The minimum 22.12.0 is pinned outside Alpine. A successful build alone does not establish runtime support. The workflow has read-only repository access and no publication step.
+
+After the reviewed workflow is on the default branch, a maintainer can run the following commands. Select the run for the approved commit and check all jobs before using its artifact.
+
+```bash
+gh workflow run native.yml --repo Gagik666/codeintus --ref master
+gh run list --repo Gagik666/codeintus --workflow native.yml --limit 5 --json databaseId,headSha,status,conclusion
+# Set RUN_ID to the matching databaseId.
+gh run watch "$RUN_ID" --repo Gagik666/codeintus --exit-status
+gh run download "$RUN_ID" --repo Gagik666/codeintus --name codeintus-npm --dir artifacts
+cd artifacts
+shasum -a 256 -c SHA256SUMS
+tar -tzf codeintus-1.0.6-beta.1.tgz
+```
+
+The local `prepublishOnly` check rejects incomplete source-directory packs. It cannot certify a tarball supplied directly to npm. Use only the artifact from a fully successful run and obtain explicit approval before publication.

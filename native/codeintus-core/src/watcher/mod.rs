@@ -126,6 +126,66 @@ fn register_native_watches(
     watcher.watch(canonical_root, RecursiveMode::Recursive)
 }
 
+// notify 6 inotify's watch() sends a request to its event loop and waits for
+// the reply. Registering a new directory on that very loop would deadlock.
+// Maintain event order on one worker and never block the inotify callback.
+#[cfg(any(target_os = "linux", test))]
+fn queued_handler(
+    capacity: usize,
+    mut process: impl FnMut(notify::Result<Event>) + Send + 'static,
+) -> std::io::Result<impl FnMut(notify::Result<Event>) + Send + 'static> {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc::{sync_channel, TrySendError};
+
+    let (tx, rx) = sync_channel(capacity.clamp(1, 65536));
+    let dropped = Arc::new(AtomicBool::new(false));
+    let overflow = Arc::clone(&dropped);
+    std::thread::Builder::new()
+        .name("codeintus-inotify".into())
+        .spawn(move || {
+            for event in rx {
+                process(event);
+                if overflow.swap(false, Ordering::AcqRel) {
+                    process(Ok(Event::default().set_flag(notify::event::Flag::Rescan)));
+                }
+            }
+        })?;
+    Ok(move |event| {
+        if let Err(TrySendError::Full(event)) = tx.try_send(event) {
+            dropped.store(true, Ordering::Release);
+            // If the worker already drained the queue, make sure it wakes up.
+            let _ = tx.try_send(event);
+        }
+    })
+}
+
+#[test]
+fn queued_events_signal_overflow_and_stop_on_disconnect() {
+    use std::sync::mpsc::channel;
+    let (release, wait) = channel();
+    let (tx, rx) = channel();
+    let mut handler = queued_handler(1, move |event| {
+        tx.send(event.unwrap().need_rescan()).unwrap();
+        wait.recv().unwrap();
+    })
+    .unwrap();
+    let timeout = Duration::from_secs(5);
+    handler(Ok(Event::default()));
+    assert!(!rx.recv_timeout(timeout).unwrap());
+    handler(Ok(Event::default()));
+    handler(Ok(Event::default()));
+    drop(handler);
+    for _ in 0..3 {
+        release.send(()).unwrap();
+    }
+    assert!(rx.recv_timeout(timeout).unwrap());
+    assert!(!rx.recv_timeout(timeout).unwrap());
+    assert_eq!(
+        rx.recv_timeout(timeout),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+    );
+}
+
 fn start_watcher_core(
     root_path_str: &str,
     opts: &WatchOptions,
@@ -140,7 +200,8 @@ fn start_watcher_core(
         return Err(WatcherError::NotADirectory(root_path_str.to_string()).into());
     }
 
-    let canonical_root = fs::canonicalize(root_path).unwrap_or_else(|_| root_path.to_path_buf());
+    let canonical_root = fs::canonicalize(root_path)
+        .map_err(|e| napi::Error::from_reason(format!("Cannot resolve watcher root: {e}")))?;
 
     let ignore_state = IgnoreState::new(&canonical_root, opts)
         .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))?;
@@ -150,22 +211,24 @@ fn start_watcher_core(
     let inner_for_watcher = Arc::clone(&inner);
     let tsfn_for_native = tsfn.clone();
 
-    let native_result = RecommendedWatcher::new(
-        move |res: notify::Result<Event>| {
-            if !inner_for_watcher.is_active() {
-                return;
-            }
-            let events = inner_for_watcher.process_event(res);
-            for ev in events {
+    let handler = move |res: notify::Result<Event>| {
+        if inner_for_watcher.is_active() {
+            for ev in inner_for_watcher.process_event(res) {
                 dispatch_watch_event(&inner_for_watcher, &tsfn_for_native, ev);
             }
-        },
-        Config::default(),
-    )
-    .and_then(|mut watcher| {
-        register_native_watches(&mut watcher, &canonical_root, &inner)?;
-        Ok(watcher)
-    });
+        }
+    };
+    #[cfg(target_os = "linux")]
+    let handler = queued_handler(opts.max_queue_size.unwrap_or(4096) as usize, handler)
+        .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))?;
+
+    // Hold registration until the backend can accept dynamic watch requests.
+    let mut handle = inner.watcher.lock().unwrap();
+    let native_result =
+        RecommendedWatcher::new(handler, Config::default()).and_then(|mut watcher| {
+            register_native_watches(&mut watcher, &canonical_root, &inner)?;
+            Ok(watcher)
+        });
 
     let backend = match native_result {
         Ok(watcher) => WatcherBackend::Native(watcher),
@@ -185,7 +248,8 @@ fn start_watcher_core(
         }
     };
 
-    *inner.watcher.lock().unwrap() = Some(backend);
+    *handle = Some(backend);
+    drop(handle);
 
     Ok(NativeWatcher { inner })
 }

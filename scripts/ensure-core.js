@@ -1,55 +1,18 @@
 #!/usr/bin/env node
+'use strict';
 
-/**
- * CodeIntus — Development Rust Core Assurance
- *
- * Verifies that Rust Core is compiled and up to date for the development workflow.
- * If missing or outdated, automatically triggers compilation.
- * If the Rust toolchain (cargo) is not installed, permits development to continue
- * using the JavaScript fallback.
- */
-
-const { execSync } = require("node:child_process");
-const path = require("node:path");
-const { buildCore, isCoreUpToDate, primaryDstPath } = require("./build-core");
-
-const rootDir = path.resolve(__dirname, "..");
-const coreDir = path.join(rootDir, "native/codeintus-core");
-const isDev = process.argv.includes("--dev") || process.env.NODE_ENV !== "production";
-
-function hasCargo() {
-  try {
-    execSync("cargo --version", { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-}
+const { buildCore } = require('./build-core');
+const { load } = require('../native/loader.cjs');
 
 function ensureCore() {
-  if (isCoreUpToDate(primaryDstPath, coreDir)) {
-    return;
+  try {
+    buildCore();
+  } catch (err) {
+    if (err.code !== 'ENOENT' || err.path !== 'cargo') throw err;
+    load();
+    console.warn('[codeintus] Cargo unavailable. Using the existing native build without recompiling.');
   }
-
-  if (!hasCargo()) {
-    if (isDev) {
-      console.warn(
-        "\x1b[33m⚠ [codeintus]\x1b[0m Rust toolchain (cargo) not detected. Starting development with JavaScript fallback."
-      );
-      return;
-    }
-    console.error(
-      "\x1b[31m✗ [codeintus]\x1b[0m Rust toolchain (cargo) is required to compile Rust Core."
-    );
-    process.exit(1);
-  }
-
-  console.log("[codeintus] Rust Core binary is missing or outdated. Compiling native addon...");
-  buildCore();
 }
 
-if (require.main === module) {
-  ensureCore();
-}
-
+if (require.main === module) ensureCore();
 module.exports = { ensureCore };
