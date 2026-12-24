@@ -1,4 +1,4 @@
-# CORS Proxy and Network Inspector failures
+# CORS Proxy for local development
 
 ## Start a local session
 
@@ -12,13 +12,13 @@ Use this workaround only with a trusted app, trusted development credentials and
 
 Closing the dashboard alone leaves the session active. The server clears it on disable, successful agent removal through the dashboard, restart or expiry after at most 30 minutes. Revocation aborts current proxy connections. It cannot undo upstream writes.
 
-## Findings and design
+## Diagnose a failed request
 
-The existing fetch interceptor sent pending and rejected events. XHR emitted separate error, timeout and abort events, with no message on ordinary error and no final event on a synchronous send exception. The WebSocket bridge batches and coalesces events by ID. The hub forwards live events to project viewers and separately retains bounded runtime evidence. The viewer and Redux accepted statusless events. The title and color depended on HTTP status, and expanded rows omitted the error. A failed request could look pending. The timeline also has filters, a 500-event cap and no general replay for late viewers.
+A missing HTTP status can mean the browser blocked the response or the transport failed. Check the request state and error details in Network. The dashboard keeps up to 500 timeline events, so connect before reproducing a failure.
 
-The inspector now labels failed and aborted requests independently of HTTP status. A cross-origin opaque XHR failure or a generic browser fetch rejection can suggest CORS. Confirmation requires an explicit CORS diagnostic. Chromium normally hides that detail from page JavaScript. Check DevTools for the precise policy or failed OPTIONS exchange. Offline, same-origin, abort and timeout cases are excluded from the heuristic. See [MDN's CORS guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS).
+The inspector labels failed and aborted requests independently of HTTP status. A cross-origin opaque XHR failure or a generic browser fetch rejection can suggest CORS. Confirmation requires an explicit CORS diagnostic. Chromium normally hides that detail from page JavaScript. Check DevTools for the precise policy or failed OPTIONS exchange. Offline, same-origin, abort and timeout cases are excluded from the heuristic. See [MDN's CORS guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS).
 
-The existing dashboard session authenticates configuration at `POST /api/cors/session`. The current project's `/agent` WebSocket delivers temporary per-connection credentials and origins to matching browser agents. The dashboard token stays separate. No proxy credential goes into the injected files, request URL, Redux or inspector events. The existing `/debug` stream carries sanitized metadata. The file watcher is unchanged.
+The dashboard session authenticates configuration at `POST /api/cors/session`. The current project's `/agent` WebSocket delivers temporary per-connection credentials and origins to matching browser agents. The dashboard token stays separate. No proxy credential goes into the injected files, request URL, Redux or inspector events. The `/debug` stream carries sanitized metadata.
 
 Fetch chooses the route before dispatch. Asynchronous XHR does so at open, preserving the native object, event handlers, response types and timeout. The agent keeps the original URL for inspection. The browser sends the original method and body to `/api/cors/forward` with private control headers. The handler runs before global CORS and JSON parsing. Browser preflight terminates locally. An explicit application OPTIONS still reaches the API. The server streams bytes in both directions. No fallback request, diagnostic probe or automatic retry runs after a failure.
 
@@ -37,17 +37,6 @@ Fetch chooses the route before dispatch. Asynchronous XHR does so at open, prese
 
 Run `npm run test:cors` with Playwright, Google Chrome, OpenSSL and the workspace dependencies installed. The test builds the agent and server and bundles the actual React panel. It uses temporary loopback listeners, the installer, a real WebSocket hub, real Chromium CORS enforcement and a TLS echo server. Only the test process substitutes DNS results and final socket routing for the example API, checks the selected pinned address and trusts the fixture certificate. It does not disable browser security or TLS verification. It does not exercise a live public provider.
 
-| Check | Result |
-| --- | --- |
-| Agent and server TypeScript builds, client TypeScript and Vite build | Passed. Vite reported a chunk size warning |
-| Chrome 159.0.8154.108 integration | Passed. Blocked POST, failed PUT preflight, same-origin failure, synchronous XHR failure, seven methods, preserved status, query and bodies, credential boundaries, proxy and transport errors, cancellation, timeout, redirects, duplicate prevention, invalid tokens, mixed DNS, rejected destinations, production gate, automatic app detection, repeated approvals, token rotation, expiration, revoke during POST, direct mode and installer cleanup |
-| Agent, rendering, batch protocol and redaction scripts | 14, 42, 7 and 7 checks passed respectively |
-| WebSocket routing, agent integrations and runtime phase 1 | Passed, including Axios deduplication and installer resolution |
-| Next.js development fixture in Chrome | Passed for browser and server inspection and removal. Proxy forwarding was exercised separately with the Vite HTML fallback |
+For a manual check, use a disposable browser app and an approved test API. Compare a direct GET with a proxied GET, disable forwarding and confirm the next request goes directly to the API. Do not include session headers or request bodies in a bug report.
 
-## Files touched for this feature
-
-- Agent changes in `codeIntusAgent/shared.ts`, `codeIntusAgent/interceptors/fetchInterceptor.ts` and `codeIntusAgent/interceptors/xhrInterceptor.ts`.
-- Server changes in `bin/cli.js`, `server/src/index.ts`, `server/src/routes/agent.route.ts`, `server/src/utils/agent/agentInstaller.ts` and `server/src/utils/agent/debugHub.ts`. New route in `server/src/routes/corsProxy.ts`.
-- Client changes in `client/src/redux/debugSlice/types.ts` and, under `client/src/components/home/debugPanel/`, `DebugPanel.tsx`, `DebugPanel.module.css`, `utils/colors.ts`, `components/TimelineItem/TimelineItem.tsx` and `components/NetworkExpanded/NetworkExpanded.tsx`. New control in `components/CorsProxy.tsx`.
-- New browser suite in `scripts/test-cors-proxy.cjs`, script registration in `package.json`, link in `README.md` and this report in `docs/cors-proxy.md`.
+See the [request flow](../PROJECT_STRUCTURE.md#follow-a-runtime-request) and [contributor checks](../CONTRIBUTING.md#select-focused-checks).

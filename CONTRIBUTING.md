@@ -1,149 +1,141 @@
 # Contributing to CodeIntus
 
-Thank you for your interest in contributing to `codeintus`! This document guides you through setting up your development environment, understanding the project architecture, and releasing new versions.
+Start with a small example that reproduces the issue. Include the build host, Node.js version, app framework, connected runtime and expected behavior. Use synthetic requests and logs. Leave private repositories, credentials, local paths and diagnostic exports out of issues and pull requests.
 
-## Brand and naming
+## Build a checkout
 
-**CodeIntus — Understand your code from within.**
-
-The name combines English *code* with Latin *intus* (“within”). Its intended meaning is “Inside the Code,” a modern combination of the two languages. Use **CodeIntus** in prose, `codeintus` for the npm package and CLI, `codeIntus` in camelCase identifiers, and `CODEINTUS_` for environment variables.
-
-## Build & develop
-
-Set up a local workspace for developing `codeintus`:
+Use Git, Node.js 24 with npm, TypeScript 5.9 on your PATH, and Rust with Cargo and a native linker. On macOS, the Xcode Command Line Tools provide the linker. The verified host is Apple silicon running macOS. See [compatibility](README.md#compatibility) before using a binary built elsewhere.
 
 ```bash
-# Install dependencies
-npm install
-
-# Build everything (server TS → JS + Vite → static client files)
+git clone https://github.com/Gagik666/codeintus.git
+cd codeintus
+node --version
+tsc --version
+cargo --version
+npm ci
+npm ci --prefix client
+npm ci --prefix server
 npm run build
-
-# Link the package globally to test in external projects
-npm link
-
-# Run codeintus in any local project folder to test it
-codeintus /path/to/some-project
 ```
 
-For rapid feedback during development, you can run the client and server watch mode separately:
-```bash
-# Start Vite client dev server and ts-node-dev server concurrently
-npm run dev
+The three npm projects have separate lockfiles. The root manifest allows Node.js 18, but the locked `chokidar` requires at least 20.19.0 and `open` requires at least 20. Use the verified Node.js 24 environment. The root build runs `build:core`, `build:agent`, `build:server`, `build:client` and `verify:core` in order. The last step loads the packaged native addon and runs a scan.
+
+## Run and develop
+
+From the repository root, choose the workflow you need.
+
+| Goal | Command | What to expect |
+| --- | --- | --- |
+| Try the compiled CLI | `node bin/cli.js .` | Opens the checkout as the inspected project. Replace `.` with another directory to inspect a sample app. |
+| Work on the dashboard and API | `npm run dev` | Checks the native addon and starts Vite and the TypeScript server together. |
+| Develop against a sample app | `node bin/cli.js /path/to/project --dev` | Starts the development servers with the selected project as the target. |
+| Run the compiled server directly | `npm start` | Serves the built dashboard without the CLI’s automatic port selection or browser launch. |
+| Use the CLI from another directory | `npm link` | Links this checkout into npm’s global bin directory. Run `codeintus .` in the sample app. |
+
+Vite defaults to port `5173` and proxies `/api`, `/ws` and `/debug` to port `3333`. Keep that backend port free when using the development proxy. For the built CLI, `PORT=4444 codeintus .` requests another port. Use the URL the CLI prints.
+
+After editing the runtime agent, run `npm run build:agent`, refresh the installation in a disposable app and restart its development server. Check the target diff after installation and removal. A linked CLI still reads the compiled output.
+
+## Architecture
+
+```text
+codeintus/
+├── bin/cli.js                 CLI, project selection and startup
+├── native/codeintus-core/     Rust scanner, watcher and SQLite storage
+├── codeIntusAgent/            Client interceptors and Node.js server agent
+├── server/src/
+│   ├── routes/                Project, agent, proxy and social APIs
+│   ├── native/                TypeScript interface to the native addon
+│   ├── utils/                 Debug relay, file watching, indexing and security
+│   ├── skills/                Skill installation, access control and queries
+│   └── mcp/                   Local stdio tools and host registration
+├── client/src/                React dashboard, inspector UI and Redux state
+├── scripts/                   Build tools, tests and synthetic fixtures
+├── assets/                    README screenshots
+└── docs/                      Feature guides and SEO examples
 ```
 
----
+The [project map](PROJECT_STRUCTURE.md) traces each feature to its implementation. The Runtime Debug Agent instruments the target app. Skills and MCP query the local index independently. The [CORS Proxy](docs/cors-proxy.md) forwards selected browser requests only after explicit session approval.
 
-## Project Structure
+Use **CodeIntus** in prose, `codeintus` for the package and CLI, `codeIntus` in camelCase identifiers and `CODEINTUS_` for environment variables.
 
-```
-myApp/
-├── bin/
-│   └── cli.js              ← CLI entry point (checks/builds server and runs it)
-├── codeIntusAgent/         ← Modular agent source code (written to target project)
-│   ├── interceptors/
-│   │   ├── consoleInterceptor.ts
-│   │   ├── fetchInterceptor.ts
-│   │   └── xhrInterceptor.ts
-│   ├── index.ts
-│   └── shared.ts
-├── server/
-│   ├── src/
-│   │   ├── index.ts        ← Express server, API router, serves client/dist, starts watcher
-│   │   ├── routes/
-│   │   │   ├── agent.route.ts
-│   │   │   ├── file.route.ts
-│   │   │   └── tree.route.ts
-│   │   └── utils/
-│   │       ├── agent/
-│   │       │   ├── agentInstaller.ts  ← Scans and injects/removes the agent
-│   │       │   └── debugHub.ts        ← WebSocket relay hub
-│   │       ├── file/
-│   │       │   ├── buildTree.ts
-│   │       │   └── gitignoreLoader.ts
-│   │       ├── git/
-│   │       │   └── getGitStatus.ts
-│   │       └── watcher/
-│   │           ├── gitignoreWatcher.ts
-│   │           └── watcherService.ts
-│   ├── package.json
-│   └── tsconfig.json
-└── client/
-    ├── src/
-    │   ├── App.tsx
-    │   ├── main.tsx
-    │   ├── components/home/
-    │   │   ├── addAgentModal/
-    │   │   ├── removeAgentModal/
-    │   │   ├── leftMenu/
-    │   │   ├── topMenu/
-    │   │   ├── leftContentTree/
-    │   │   ├── treeItem/
-    │   │   ├── fileViewer/
-    │   │   └── debugPanel/
-    │   ├── hooks/
-    │   └── redux/
-    ├── package.json
-    └── vite.config.ts
-```
+### WebSocket contracts
 
----
+The following paths use the dashboard server’s port. The agent includes project and runtime metadata when connecting.
 
-## WebSocket Endpoints
+| Path | Peers | Messages |
+| --- | --- | --- |
+| `/agent` | Target runtime ↔ debug hub | Runtime events, negotiated batches and controls such as proxy configuration and SEO image requests |
+| `/debug` | Debug hub ↔ dashboard | Relayed events, batches and runtime metadata |
+| `/ws` | Project watcher → dashboard | `connected`, `tree_patch`, `tree_resync`, `tree_changed` and `file_changed` with a path |
 
-| Path | Purpose |
-|---|---|
-| `/agent` | Target app agent connects and sends event stream here |
-| `/debug` | Browser viewer UI receives relayed events |
-| `/ws` | Project file watcher — notifies `tree_changed` / `file_changed` |
-
----
-
-## Debug Event Types
-
-All communication between the agent and dashboard utilizes JSON events structured as follows:
+The bridge can send individual events or an `event_batch` envelope. Control messages use `protocol_control`. These are distinct from the event’s `type`. For example, this is a single client event using the dashboard’s actual type.
 
 ```typescript
-type ConsoleEvent = {
-  id: string;
-  type: "console";
-  level: "log" | "info" | "warn" | "error";
-  args: any[];
-  timestamp: number;
-};
+import type { NetworkEvent } from "./client/src/redux/debugSlice/types";
 
-type NetworkEvent = {
-  id: string;
-  type: "network";
-  transport: "fetch" | "xhr" | "axios" | "websocket";
-  method: string;
-  url: string;
-  status?: number;
-  requestHeaders?: Record<string, string>;
-  requestBody?: any;
-  responseHeaders?: Record<string, string>;
-  responseBody?: any;
-  state: "pending" | "success" | "error";
-  duration?: number;
-  timestamp: number;
-  error?: any;
+const request: NetworkEvent = {
+  id: "catalog-1",
+  type: "network",
+  runtime: "client",
+  transport: "fetch",
+  method: "GET",
+  url: "https://example.org/catalog",
+  state: "success",
+  status: 200,
+  duration: 42,
+  timestamp: Date.now(),
 };
 ```
 
----
+| Event | Contract |
+| --- | --- |
+| `network` | Client transports include `fetch`, `xhr`, `axios` and `websocket`. The server observes `undici`, `http` and `https`. Main state is `pending`, `success` or `error`. Optional `transportState` can also report `aborted`. |
+| `console` | Levels are `debug`, `log`, `info`, `warn` and `error`. Arguments are an array of serialized values. |
+| `error` | The agent and hub handle uncaught exceptions, unhandled rejections and React Native global errors separately from `console.error`. |
+| `seo` | The browser sends a bounded page snapshot. Redux keeps SEO snapshots separate from the 500-event timeline. |
 
-## What gets published (NPM Package Content)
+The dashboard suppresses legacy `redux.action`, `redux.state_diff` and `redux.snapshot` events. When changing the protocol, check [agent serialization](codeIntusAgent/shared.ts), [hub validation](server/src/utils/agent/debugHub.ts), [socket decoding](client/src/hooks/useDebugSocket.ts) and [Redux types](client/src/redux/debugSlice/types.ts) together.
 
-Only the necessary distribution files are packaged during release:
+## Select focused checks
 
-```
-bin/          ← CLI entry point script
-server/dist/  ← Compiled server JS
-client/dist/  ← Built React app static files
-codeIntusAgent/ ← Template agent files
-```
+Run from the root after building. Some integration tests open temporary loopback listeners.
 
-Check what will be included in the release bundle before publishing:
-```bash
-npm pack --dry-run
-```
+| Area | Command |
+| --- | --- |
+| Native addon | `npm run verify:core` |
+| Rust unit tests | `cargo test --manifest-path native/codeintus-core/Cargo.toml` |
+| Agent protocol | `node scripts/test-batch-protocol.mjs` |
+| Server capture | `node scripts/test-server-inspector.mjs` |
+| Local SEO rules | `node scripts/test-seo-audit.cjs` |
+| CORS forwarding | `npm run test:cors` (requires Playwright, Google Chrome and OpenSSL) |
+| Knowledge layer | `node scripts/test-knowledge-layer.js` |
+| Skills and MCP | `npm run test:skills` and `node scripts/test-mcp-navigation.cjs` |
+| Client type checking and bundling | `npm run build --prefix client` |
+| Lint | `npm run lint --prefix client` and `npm run lint --prefix server` |
+
+Use `npm run test:core` for broad changes spanning the native core and indexer. It runs multiple integration suites, including UI checks. Before submitting, run `git diff --check` and review untracked files.
+
+## Package and Beta releases
+
+The [Beta release policy](AGENTS.md#beta-release-policy) applies until the owner explicitly approves a stable release. The current target is **`codeintus@1.0.6-beta.1`**.
+
+1. Before choosing any future version, check `npm view codeintus versions dist-tags --json`. Verify any registry error before assuming a name or version is free. Increment the Beta number for the same target. Start a new unreleased target at `-beta.1`.
+2. Keep `package.json`, the root `package-lock.json` and the fallback in `server/src/skills/skillGenerator.ts` synchronized. Retain `publishConfig.tag` as `beta`, the README badge and the Beta notice.
+3. Run `npm run build` and `npm pack --dry-run` from the root. Inspect the file list, native platform and packaged README. Check that every public image and guide resolves on GitHub before publishing.
+4. Wait for explicit publication approval. The authorized release command is `npm publish --tag beta`. Never assign a Beta to `latest`.
+
+### Expected package contents
+
+The macOS ARM64 dry run for this Beta listed 143 files. Bundled asset names and counts can change with a rebuild.
+
+| Path | Files | Purpose |
+| --- | ---: | --- |
+| `bin/cli.js` | 1 | CLI entry point |
+| `server/dist/` | 114 | Compiled API, Skills, MCP, social server and native addon |
+| `client/dist/` | 15 | Dashboard HTML, scripts, styles and icons |
+| `client/public/assets/codeintus.webp` | 1 | Logo |
+| `codeIntusAgent-dist/` | 10 | Compiled client agent, interceptors and server entries including `server.cjs` |
+| `package.json` and `README.md` | 2 | Package metadata and shared documentation |
+
+The package excludes the source trees, Rust build directory, offline server output, tests, reports and screenshot files. The README loads screenshots from public GitHub URLs. A tarball built on Apple silicon contains a macOS ARM64 addon. Verify compatibility before distributing it for another host.

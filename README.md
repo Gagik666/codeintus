@@ -8,26 +8,21 @@
 ![Tested on Node.js 24](https://img.shields.io/badge/tested%20on-Node.js%2024-21734a)
 [![MIT license](https://img.shields.io/badge/license-MIT-2563eb)](https://opensource.org/license/mit)
 
-CodeIntus is a local JavaScript debugging dashboard for web, Next.js and React Native apps. See which requests ran in the browser and which ran on the server, then check the console for the error and stack trace behind a failed request.
+CodeIntus brings network requests, console output, page metadata and source code into one local dashboard. For a Next.js request that fails during rendering, you can check which runtime sent it, inspect the response and follow the call back into the project.
 
-> **CodeIntus is currently in Beta. Features are actively being tested and refined. Bugs and breaking changes may occur.**
+> **CodeIntus is currently in Beta.** The release target is `1.0.6-beta.1`. Features are still being tested. Bugs and breaking changes may occur.
 
-![Network Inspector showing example requests in the CodeIntus dashboard](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/network.png)
+[Quick start](#quick-start) · [Inspectors](#inspectors) · [AI integrations](#ai-integrations) · [Compatibility](#compatibility) · [Contributing](https://github.com/Gagik666/codeintus/blob/master/CONTRIBUTING.md)
 
-## What you can inspect
+## Quick start
 
-| Tool | What to look for |
-| --- | --- |
-| Network Inspector | Request status, duration, headers and captured bodies. Filter Next.js traffic by client or server. |
-| Console Inspector | Logs from `console.debug` through `console.error`, including error causes and stacks when available. |
-| SEO Inspector | Audit the rendered page for title, description, canonical URL and social metadata. |
-| Project explorer | Preview files and follow dependencies in the project graph. |
+### 1. Build from source
 
-## Install from source
+Use Node.js 24, npm, TypeScript 5.9 (`tsc` on your PATH), Rust with Cargo and a native linker. Build on the machine where you plan to run CodeIntus. The [compatibility notes](#compatibility) explain the native binary requirement.
 
-From the root of a CodeIntus checkout, use Node.js 24 with npm, TypeScript 5.9 (`tsc` on your PATH), Rust with Cargo and a native linker. Build on the machine where you plan to run CodeIntus. These steps were tested on macOS.
-
-```sh
+```bash
+git clone https://github.com/Gagik666/codeintus.git
+cd codeintus
 npm ci
 npm ci --prefix client
 npm ci --prefix server
@@ -35,52 +30,78 @@ npm run build
 npm link
 ```
 
-`npm link` makes the local build available as the `codeintus` command through your npm global bin directory.
+`npm link` makes the local build available as `codeintus` through npm’s global bin directory. To skip linking, run `node bin/cli.js /path/to/project` from the built checkout.
 
-## Quick start
+**After this Beta is published**, users on the matching macOS ARM64 host can install the exact release with `npm install --global codeintus@1.0.6-beta.1` and skip the source build and link steps.
 
-1. Open a terminal in **the app you want to debug** and run the following command.
+### 2. Open your project
 
-   ```sh
-   codeintus .
-   ```
+In the application directory, run `codeintus .`. Open the URL printed by the CLI if the dashboard does not open automatically. The CLI tries port `3333` first and finds a free port if needed. To request another port, run `PORT=4444 codeintus .` in a POSIX shell.
 
-2. Open the local URL printed by the CLI if the dashboard doesn't open automatically. The default port is `3333`. Set `PORT` to choose another.
-3. For a supported app entry point, choose **Add Agent → Runtime Debug Agent → Install Selected**. This edits project files. Review the diff, restart your development server and reload the app.
-4. Open **Debug**, select **Network** or **Console**, then reproduce the problem in your app.
+You can browse files and inspect the project graph without instrumenting the app. Indexing starts when the project opens.
 
-To disconnect the instrumentation, use **Remove agent or skills**, select **Runtime Debug Agent**, click **Remove Selected** and restart the app.
+### 3. Connect a development runtime
 
-## Runtime compatibility
+1. Start with a clean working tree in the target app. Choose **+ Add Agent → Runtime Debug Agent → Install Selected**. This writes files and can edit entry points.
+2. Review the diff, restart the app’s development server and reload the app.
+3. Open **Debug**, choose an inspector and reproduce the behavior you want to investigate.
 
-CodeIntus uses connected agent metadata to identify the platform and show available inspectors. A mobile browser counts as Web. In Next.js, connect the browser to enable SEO even when the server is already connected.
+To disconnect, choose **Remove agent or skills → Runtime Debug Agent → Remove Selected**, review the changes and restart the app.
 
-| Connected runtime | Network | Console | SEO |
-| --- | --- | --- | --- |
-| Web | Client | Client | Yes |
-| Next.js (browser + Node.js) | Client and server | Client and server | Browser only |
-| React Native on iOS | Client | Client | No |
-| React Native on Android | Client | Client | No |
-| Node.js with a server agent | Server | Server | No |
+## Inspectors
 
-The table describes inspector availability with an active agent. React Native checks used simulated runtimes. Standalone Node.js needs a server integration. The Next.js server inspector targets the Node.js runtime, excluding Edge.
+### Network Inspector
 
-## Debugging examples
+Filter by method or runtime, then expand a request to inspect its status, duration, headers and captured bodies. In Next.js, check **Server** for requests made during rendering and **Client** for calls triggered in the browser. You can generate TypeScript interfaces from captured JSON.
 
-**Find a missing Next.js request.** Open **Network**, switch to **Server** and reload the page. Check the status and response of a server-side fetch. Switch to **Client** and repeat the action to see which calls the browser makes.
+![Network Inspector showing client requests for a sample catalog](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/network.png)
 
-**Trace an exception.** In **Console**, select the runtime that logged the error. Expand the entry to inspect the stack and any captured cause. Use the file preview to check the relevant source.
+**CORS Proxy** is off by default. For a browser app you control, you can temporarily forward eligible fetch and XHR requests to approved public HTTPS origins. A failed request may already have reached the API. Check before retrying a write. See [proxy setup and limits](https://github.com/Gagik666/codeintus/blob/master/docs/cors-proxy.md).
 
-[View the Console Inspector screenshot with sample logs](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/console.png)
+### Console Inspector
 
-## Local development and privacy
+Search logs across connected runtimes, filter by level and expand values. For an exception, look for the captured stack and cause, then open the relevant source in the read-only viewer.
 
-- Keep the dashboard on loopback. Captures are bounded and sensitive fields are redacted, but logs and payloads can still contain secrets. Review them before sharing.
-- The [CORS Proxy](https://github.com/Gagik666/codeintus/blob/master/docs/cors-proxy.md) is off by default. Use it only with trusted public HTTPS origins during development. Authorization headers may be forwarded.
-- The [SEO Audit](https://github.com/Gagik666/codeintus/blob/master/docs/seo-audit/README.md) evaluates evidence from the page. It cannot predict rankings.
+![Console Inspector showing sample catalog updates](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/console.png)
 
-## About CodeIntus
+### SEO Inspector
 
-English **code** and Latin **intus** (“inside” or “within”) form a modern bilingual name meaning **“Inside the Code.”** It isn't a literal Latin phrase. The goal is to help developers and AI agents understand how source files, requests and runtime errors relate.
+Connect a browser agent to audit the rendered page locally. Check the title, description, canonical URL, robots directives, headings, image alternatives and social metadata. Expand a finding to see the evidence. **Not Verified** means the available evidence could not settle the check.
 
-[Report an issue](https://github.com/Gagik666/codeintus/issues) · [MIT license](https://opensource.org/license/mit)
+![Local SEO audit of an example.org page with missing Open Graph artwork and conflicting robots directives](https://raw.githubusercontent.com/Gagik666/codeintus/master/docs/seo-audit/desktop-900.png)
+
+The [local SEO audit](https://github.com/Gagik666/codeintus/blob/master/docs/seo-audit/README.md) also accepts supplied deployment evidence. It cannot predict rankings. To inspect a public URL without opening a project, run `codeintus --social-preview`. The [Social Preview Checker](https://github.com/Gagik666/codeintus/blob/master/docs/seo-audit/social-preview.md) makes outbound requests when you run a check.
+
+## Explore the source
+
+The **Rust Core** scans the project, watches for changes and provides local SQLite storage. The indexing pipeline parses source and connects files, symbols, imports and references. Use the explorer for a read-only preview or the project graph to follow dependencies.
+
+The **knowledge layer** uses that index to find relevant definitions and source ranges. For example, ask where a checkout request starts, which module sends it and where the response updates state. Check the returned paths and line ranges against the indexed revision.
+
+## AI integrations
+
+Open **+ Add Agent** or **+ AI Skills** to install a project Skill for Codex, Claude Code, Cursor, Kiro or Antigravity. Skills are independent of the Runtime Debug Agent.
+
+- **Antigravity** can use native Model Context Protocol (MCP) tools through a local stdio server.
+- **REST** access supports scoped credentials or explicitly enabled tokenless, read-only navigation. Tokenless access lets other local processes query the project.
+
+Keep CodeIntus running and verify access from the host. See [Skill installation](https://github.com/Gagik666/codeintus/blob/master/docs/skills/installation.md) and [MCP setup](https://github.com/Gagik666/codeintus/blob/master/docs/skills/mcp-antigravity.md).
+
+## Compatibility
+
+**Verified build host:** macOS on Apple silicon with Node.js 24. The current build packages one native addon for that host. Although the package manifest lists Node.js 18 as its minimum, the locked dependencies require newer versions. Use Node.js 24 for this Beta. Intel macOS, Linux, Windows and other Node.js versions remain unverified. Build from source for your own platform and check `npm run verify:core` before use.
+
+| Connected app runtime | Network and Console | Local SEO audit |
+| --- | --- | --- |
+| Web browser | Client | Yes |
+| Next.js development, browser and Node.js | Client and server | Browser only |
+| React Native / Expo on iOS or Android | Client | No |
+| Node.js with a server integration | Server | No |
+
+The table describes implemented agent capabilities. React Native checks used simulated runtimes. Physical devices and emulators are unverified and must be able to reach the local server. A mobile browser counts as Web. The Next.js server agent requires the Node.js runtime and excludes Edge. Standalone Node.js requires a separate integration.
+
+## Privacy and development
+
+The dashboard binds to `127.0.0.1`. Captures are bounded and sensitive fields are redacted, but payloads, logs and source excerpts can still contain private data. Review them before sharing. Use trusted development credentials, limit proxy destinations and review what your AI host sends to its provider.
+
+[Source](https://github.com/Gagik666/codeintus) · [Architecture](https://github.com/Gagik666/codeintus/blob/master/PROJECT_STRUCTURE.md) · [Report an issue](https://github.com/Gagik666/codeintus/issues) · [MIT license](https://opensource.org/license/mit)

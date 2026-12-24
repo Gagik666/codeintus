@@ -1,6 +1,6 @@
 # Intelligent code navigation
 
-For Antigravity, see [native MCP setup, tool contracts and the comparison protocol](mcp-antigravity.md).
+For Antigravity, see [native MCP setup, tool contracts and verification](mcp-antigravity.md).
 
 CodeIntus serves one live project index through a shared query service. Rust owns SQLite retrieval and graph traversal. The Context Engine ranks evidence and verifies excerpts against current source.
 

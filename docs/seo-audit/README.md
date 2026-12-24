@@ -2,7 +2,7 @@
 
 The separate [Social Preview & Validation](social-preview.md) section adds opt-in HTTP checks. The offline audit below uses DOM and manually supplied evidence.
 
-Reviewed 2026-12-11. The browser agent collects bounded DOM evidence. The viewer evaluates that evidence locally. A passing finding concerns the named check only. The inspector displays unresolved checks alongside the findings and offers severity and category filters.
+The browser agent collects bounded DOM evidence. The viewer evaluates that evidence locally. A passing finding concerns the named check only. The inspector displays unresolved checks alongside the findings and offers severity and category filters.
 
 ## Rule coverage and sources
 
@@ -40,7 +40,7 @@ Rule output includes an ID, category, status, requirement, explanation, action, 
 | `seo/AuditSummary.tsx`, `components/SeoInspector.tsx`, `components/SeoInspector.module.css` (under the debug panel) | Filters, counters, evidence form, source links, metadata and permanent disclaimer |
 | `scripts/test-seo-{audit,inspector,panel-ui}.cjs`, `scripts/test-debugpanel-rendering.js` | New and updated audit, capture, responsive UI and timeline regression fixtures |
 
-Agent, server and type-checked client builds passed. Validation included sparse and multilingual snapshots, crawler-specific conflicts, unresolved references, nested and array-valued graph entities, decorative images, the 2,000-element sampling boundary, navigation, redaction, clipboard actions, keyboard expansion and filter controls. The panel suite passed 42 checks and the agent suite passed 14. The live Next.js smoke test exercised delayed metadata, server requests, browser requests and late-viewer replay. Installer, transport, browser and React Native regression suites passed.
+Run `node scripts/test-seo-audit.cjs` from the checkout root after [building CodeIntus](../../CONTRIBUTING.md#build-a-checkout). The rule suite uses local fixtures. The separate browser collector test, `node scripts/test-seo-inspector.cjs`, also requires `jsdom`.
 
 Chrome screenshots use a reproducible fixture with deliberately incomplete Open Graph markup and conflicting robots directives: [900px desktop](desktop-900.png) and [360px narrow panel](narrow-360.png). Keyboard and layout checks are targeted tests; screen-reader and full accessibility conformance remain unverified.
 

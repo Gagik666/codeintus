@@ -2,13 +2,11 @@
 
 ## Activate the local build
 
-From the CodeIntus checkout, use the built CLI and a path to your project:
+[Build the checkout](../../CONTRIBUTING.md#build-a-checkout) on the host that will run CodeIntus. From the checkout root, start the CLI with a path to the project you want to inspect.
 
-```sh
-node bin/cli.js "/absolute/path/to/project"
+```bash
+node bin/cli.js /path/to/project
 ```
-
-For a fresh checkout, install the root, server and client dependencies from their lockfiles, then run the usual repository build. In the development checkout used for this phase the server and client have already been built. The native addon must match your Node platform.
 
 1. Wait for index readiness. Click **+ Add Agent** (or **+ AI Skills**), select **Antigravity**, choose **Native MCP (stdio)**, and click **Install Selected**. Deselect other clients if you only want Antigravity. Leave the runtime agent and tokenless navigation unchecked for an MCP-only test.
 2. Open that exact workspace in Antigravity. Open **… → MCP Servers → Manage MCP Servers** in the agent sidebar and refresh the server list (or reopen the workspace). Accept the host's normal trust/permission prompt. Look for server **codeintus** and native tool **codeintus_status**. Invoke it and compare the project ID with the generated Skill. Refresh connection status in the dashboard.
@@ -37,9 +35,9 @@ The host supplies arguments declared by `tools/list`. The server inserts the bou
 | find_literal | Literal query and optional limit. Redacted locations. |
 | dependencies, dependents | File ID, optional limit and includeTypeOnly. Dependencies also accepts includeUnresolved. |
 
-## Three-arm evaluation
+## Optional comparison with a sample project
 
-Use three independent copies of one frozen project revision, keeping the sample project working copy untouched. Example, from a terminal with PROJECT_ROOT set to the intended repository:
+Use three independent copies of a synthetic project at the same Git revision. Example, from a terminal with PROJECT_ROOT set to the intended repository:
 
 ```sh
 D=$(mktemp -d)
@@ -71,17 +69,17 @@ Use a separate unscored chat for the status check. Paste this same storefront pr
 >
 > When using a budgeted evidence tool, request 2200 estimated tokens per page.
 
-The final sentence holds the B/C page budget constant. The earlier tool-specific preamble is omitted in all three arms. Record any tool that requests a different budget. Start an external monotonic timer on submission and stop at completed final answer. Keep failed runs. Blind the scorer to the arm, score correctness, completeness across the UI trigger, state transitions, service and endpoint, actual HTTP client, conditional authentication/refresh/queue/retry branches, and rendering, unsupported claims and citation accuracy before comparing costs.
+The final sentence holds the B/C page budget constant. Record any tool that requests a different budget. Start an external monotonic timer on submission and stop at completed final answer. Keep failed runs. Blind the scorer to the arm, score correctness, completeness across the UI trigger, state transitions, service and endpoint, actual HTTP client, conditional authentication/refresh/queue/retry branches, and rendering, unsupported claims and citation accuracy before comparing costs.
 
-## Retain telemetry before closing a chat
+## Optional local diagnostics
 
 With diagnostics selected, the dashboard writes owner-only `<projectId>.navigation.jsonl` and the stdio server writes `<projectId>.mcp.jsonl` in `$D/runtime-$ARM/mcp` for the isolated command above (default `~/.codeintus/mcp`). Capture just the lines within the experiment window. Probe records are labelled. The navigation log records response bytes, endpoint, status, latency, revision, counts for returned evidence groups and a response hash. Requests denied before project authorization are excluded. MCP records additionally distinguish failure to receive a complete response. Request sizes are HTTP body bytes on the navigation server and body/query bytes on the bridge. Files cap at 16 MiB each; archive and rotate before a run if needed. These logs exclude request text, raw responses, credentials and source. A hash verifies a retained host-visible result when its exact text is available. It cannot establish what the agent read on its own.
 
-Before closing each fresh chat, start the collector from a separate terminal using that chat's actual conversation ID, and a new directory outside the workspace:
+Set `TRANSCRIPT_PATH` to the local transcript for the synthetic session. Keep transcripts and diagnostic files outside the repository. Before closing each fresh chat, start the collector from a separate terminal using that chat's actual conversation ID, and a new directory outside the workspace:
 
 ```sh
 node scripts/capture-antigravity-usage.mjs \
-  "$HOME/.gemini/antigravity/brain/$CONVERSATION_ID/.system_generated/logs/transcript_full.jsonl" \
+  "$TRANSCRIPT_PATH" \
   "$D/metrics-$ARM" --follow
 ```
 
@@ -92,8 +90,7 @@ Compare answer scores first; then compare uncached/cached input and output separ
 ## Deterministic validation
 
 ```sh
-npm run build --prefix server
-npm run build --prefix client
+npm run build
 node scripts/test-mcp-navigation.cjs
 node scripts/test-skills.js
 node scripts/test-agent-integration.js
@@ -117,7 +114,7 @@ Paths are relative to the CodeIntus checkout. Some of these files also contain e
 | Diagnostics and regression tests | `scripts/capture-antigravity-usage.mjs`, `scripts/test-mcp-navigation.cjs`, `scripts/test-skills.js` |
 | Documentation | `docs/skills/mcp-antigravity.md`, `docs/skills/intelligent-navigation.md`, `docs/skills/overview.md`, `docs/skills/installation.md`, `docs/skills/antigravity-acceptance.md` |
 
-## Focused inspection in Skill 4.8.0
+## Focused inspection
 
 Use `codeintus_inspect_file` or `POST /files/context` for a known file, symbol or line range. Include the original question in `focus.task`. Use `focus.obligation` for the specific missing fact. A file selector is optional when supplying a project-bound symbol ID. A range uses inclusive, one-based lines and requires a file or symbol. The REST request additionally needs the bound project ID.
 
@@ -134,19 +131,13 @@ Use `codeintus_inspect_file` or `POST /files/context` for a known file, symbol o
 
 The compact response contains verified source ranges and index relationships. A relationship's symbol ID can be used for the next focused inspection with the same task. `complete: "unknown"` applies to the overall workflow. `unassessed` lists required evidence kinds that this inspection did not independently certify. Use `nextCursor` or a direct cursor in `preview.later` only for missing evidence. Continuation retains the original serialized byte ceiling. Requests with no focus preserve the original inventory response; `view: "inventory"` selects it explicitly.
 
-### Manual comparison with 4.7.0
+### Verify focused inspection
 
-Use fresh copies of the same frozen sample project source and the VS Code Antigravity extension. Run A without CodeIntus, B with a retained 4.7.0 server **and its matching Skill**, and C with the current build. An inventory call on 4.8.0 is sufficient for an offline endpoint comparison but does not reproduce the 4.7.0 agent configuration. Use separate index and runtime directories as above. Open only the workspace for the active arm. In B and C, register native MCP, enable diagnostics, and perform the status check in a separate unscored chat. Confirm the installed Skill version in the dashboard.
+After building, run these tests from the checkout root. The first uses a synthetic invoice fixture. The second checks delivery through a local MCP client and HTTP server.
 
-Use the same read-only prompt, model, reasoning setting, cache policy, tool permissions and extension version for every arm. For the narrow task use “Explain how a user sends a text message in an existing customer chat conversation. Trace validation, optimistic state, HTTP transport and authorization, success, rendering, failure and rollback. Cite files, symbols and line ranges. Distinguish static evidence from runtime observations. Do not modify files.” Record it as a new controlled comparison because the historical prompt did not specify customer chat. Keep page budgets equal in B and C and log the actual requested budgets. Collect the transcripts before closing the chats. Compare answer coverage before actual model usage, wall time, output spills, schema reads, repeated source lines and navigation bytes.
-
-Offline checks from the checkout:
-
-```sh
-npm run build --prefix server
+```bash
 node scripts/test-focused-inspection.cjs
-node scripts/test-focused-inspection.cjs "/absolute/path/to/frozen/project/snapshot"
-node scripts/test-mcp-navigation.cjs
+node scripts/test-mcp-navigation.cjs --focused-delivery
 ```
 
-The optional snapshot check requires a matching trusted local manifest specified by `CODEINTUS_REPLAY_MANIFEST` outside the repository with the file, target, task, obligation, markers and begin string. It copies the supplied snapshot and indexes that temporary copy. Both inspection modes run on the same index; the test also exercises private symbols, range/ID round trips, branch witnesses, redaction and stale continuation in a generated independent project.
+For optional snapshot tests, supply a trusted external manifest through `CODEINTUS_REPLAY_MANIFEST`. The test loads the manifest as executable code. Keep both the manifest and any private snapshots outside the checkout.
