@@ -123,7 +123,7 @@ The [Beta release policy](AGENTS.md#beta-release-policy) applies until the owner
 1. Before choosing any future version, check `npm view codeintus versions dist-tags --json`. Verify any registry error before assuming a name or version is free. Increment the Beta number for the same target. Start a new unreleased target at `-beta.1`.
 2. Keep `package.json`, the root `package-lock.json` and the fallback in `server/src/skills/skillGenerator.ts` synchronized. Retain `publishConfig.tag` as `beta`, the README badge and the Beta notice.
 3. Run the [native distribution workflow](#native-distribution) for the reviewed commit. Require all eight runtime jobs to pass, verify the checksum and inspect the packaged README and public links. A local host-only build cannot qualify for this release.
-4. Wait for explicit publication approval. For an approved release, publish only the verified tarball with `npm publish ./codeintus-1.0.6-beta.1.tgz --tag beta`. Never assign a Beta to `latest`.
+4. Follow the [protected npm release guide](RELEASING.md) for first registration, manual approval and subsequent OIDC releases. Never assign a Beta to `latest`.
 
 ### Expected package contents
 
@@ -163,12 +163,12 @@ npm run test:packed -- ./codeintus-1.0.6-beta.1.tgz
 
 The [packed test](scripts/test-packed.cjs) creates a temporary project with spaces and Unicode, restricts PATH, disables installation scripts and tests CLI startup, the dashboard bundle, indexing, graph edges, watcher delivery, external link rejection, agent installation, server console and network events, shutdown and removal. Pass an absolute path to a pnpm or Bun executable as the second argument on macOS. With Playwright already available and Chrome installed, append `npm --browser` after the tarball path for the rendered dashboard and browser console, network and SEO checks.
 
-The [workflow](.github/workflows/native.yml) runs on pull requests, pushes to master and manual dispatch. It builds each target on matching hardware, runs locked Rust tests and loads the Node binding. Alpine uses Docker on each Linux CPU. A separate job combines the eight prebuild artifacts with compiled TypeScript, agents and dashboard, checks `npm run verify:package -- --all`, then packs once. The final jobs verify the checksum and target and run the installed CLI under Node 22 and 24. The minimum 22.12.0 is pinned outside Alpine. A successful build alone does not establish runtime support. The workflow has read-only repository access and no publication step.
+The [workflow](.github/workflows/native.yml) runs on pull requests, pushes to master and manual dispatch. It builds each target on matching hardware, runs locked Rust tests and loads the Node binding. Alpine uses Docker on each Linux CPU. A separate job combines the eight prebuild artifacts with compiled TypeScript, agents and dashboard, checks `npm run verify:package -- --all`, then packs once. The final jobs verify the checksum and target and run the installed CLI under Node 22 and 24. The minimum 22.12.0 is pinned outside Alpine. A successful build alone does not establish runtime support. Normal runs only verify. The [release guide](RELEASING.md) covers the two explicit release modes on `master`. Only the approved publishing job has OIDC access.
 
 After the reviewed workflow is on the default branch, a maintainer can run the following commands. Select the run for the approved commit and check all jobs before using its artifact.
 
 ```bash
-gh workflow run native.yml --repo Gagik666/codeintus --ref master
+gh workflow run native.yml --repo Gagik666/codeintus --ref master -f mode=verify
 gh run list --repo Gagik666/codeintus --workflow native.yml --limit 5 --json databaseId,headSha,status,conclusion
 # Set RUN_ID to the matching databaseId.
 gh run watch "$RUN_ID" --repo Gagik666/codeintus --exit-status

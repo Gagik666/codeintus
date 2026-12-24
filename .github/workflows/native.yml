@@ -1,6 +1,18 @@
 name: Native distribution
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify only, approve first registration, or publish an existing package via OIDC
+        type: choice
+        options: [verify, register, publish]
+        default: verify
+        required: true
+      version:
+        description: Exact Beta version required for register or publish
+        type: string
+        default: ''
+        required: false
   pull_request:
   push:
     branches: [master]
@@ -26,10 +38,10 @@ jobs:
           - { runner: windows-2022, key: win32-x64, arch: x64 }
           - { runner: windows-11-arm, key: win32-arm64, arch: arm64 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !matrix.alpine }}
         with: &node24
           node-version: 24
@@ -70,7 +82,7 @@ jobs:
             su-exec node node native/codeintus-core/tests/test_binding.js
             cp -R "native/prebuilds/$TARGET" /out/
           '
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: prebuild-${{ matrix.key }}
           path: native/prebuilds/
@@ -79,19 +91,24 @@ jobs:
 
   package:
     needs: core
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      version: ${{ steps.pack.outputs.version }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: prebuild-*
+          digest-mismatch: error
           path: native/prebuilds
           merge-multiple: true
       - name: Compile TypeScript and build the production dashboard
@@ -115,13 +132,30 @@ jobs:
           node scripts/test-seo-audit.cjs
           node scripts/test-server-inspector.mjs
       - name: Check all targets and pack once
+        id: pack
+        env:
+          MODE: ${{ inputs.mode }}
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
+          set -euo pipefail
           npm run verify:package -- --all
+          version=$(node -p "require('./package.json').version")
+          if [[ "$MODE" == register || "$MODE" == publish ]]; then
+            if [[ "$REQUESTED_VERSION" != "$version" ]]; then
+              echo "::error::Enter the exact Beta version in package.json"
+              exit 1
+            fi
+          fi
           mkdir artifacts
           npm pack --pack-destination artifacts
           cd artifacts
-          sha256sum *.tgz > SHA256SUMS
-      - uses: actions/upload-artifact@v4
+          sha256sum "codeintus-$version.tgz" > SHA256SUMS
+          digest=$(cut -d' ' -f1 SHA256SUMS)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "codeintus@$version at $GITHUB_SHA · SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: codeintus-npm
           path: artifacts/
@@ -135,14 +169,25 @@ jobs:
     timeout-minutes: 20
     strategy: *hosts
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - &npm-download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: codeintus-npm
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          merge-multiple: true
+          digest-mismatch: error
           path: artifacts
-      - uses: actions/setup-node@v6
+      - name: Match the checksum to the packaging job
+        shell: bash
+        env:
+          EXPECTED: ${{ needs.package.outputs.sha256 }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
+          test "$(cat artifacts/SHA256SUMS)" = "$EXPECTED  codeintus-$VERSION.tgz"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !matrix.alpine }}
         with:
           node-version: 22.12.0
@@ -152,7 +197,7 @@ jobs:
         if: ${{ !matrix.alpine }}
         shell: bash
         run: node scripts/test-packed.cjs artifacts/*.tgz npm ${{ matrix.key }}
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !matrix.alpine }}
         with: *node24
       - name: Install and run under Node 24
@@ -165,3 +210,125 @@ jobs:
           for version in 22 24; do
             docker run --rm --user node -v "$PWD:/src:ro" -w /src "node:$version-alpine" node scripts/test-packed.cjs artifacts/*.tgz npm ${{ matrix.key }}
           done
+
+  register:
+    name: Approve one-time npm registration (manual publication)
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.mode == 'register' &&
+      github.repository == 'Gagik666/codeintus' && github.repository_id == '1509968862' &&
+      github.repository_owner_id == '101127458' && github.ref == 'refs/heads/master' &&
+      inputs.version != '' && inputs.version == needs.package.outputs.version &&
+      needs.core.result == 'success' && needs.package.result == 'success' && needs.installed.result == 'success'
+    needs: &verified [core, package, installed]
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: &release-lock
+      group: codeintus-npm-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    env: &release-env
+      VERSION: ${{ needs.package.outputs.version }}
+      EXPECTED_SHA256: ${{ needs.package.outputs.sha256 }}
+      REGISTRY: https://registry.npmjs.org
+    steps:
+      - &approval
+        name: Confirm owner approval and current master commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e 'any(.[]; .state == "approved" and .user.id == 101127458 and
+              any(.environments[]; .name == "npm-release"))'
+      - *npm-download
+      - &verify-release
+        name: Verify the exact tested tarball and Beta manifest
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          file="codeintus-$VERSION.tgz"
+          cd artifacts
+          test "$(cat SHA256SUMS)" = "$EXPECTED_SHA256  $file"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$file" | sha256sum --check --strict -
+          tar -xOzf "$file" package/package.json | jq -es --arg version "$VERSION" '
+            length == 1 and (.[0] | .name == "codeintus" and .version == $version and
+              .publishConfig == {"tag":"beta"} and
+              .repository.url == "git+https://github.com/Gagik666/codeintus.git")'
+          echo "TARBALL=$PWD/$file" >> "$GITHUB_ENV"
+      - name: Require an unregistered package and record the approved SHA-256
+        run: |
+          set -euo pipefail
+          status=$(curl -sS --retry 2 -o registry.json -w '%{http_code}' "$REGISTRY/codeintus")
+          if [[ "$status" != 404 ]] || ! jq -e '.error == "Not found"' registry.json; then
+            echo "::error::Registration requires an npm package 404. Check ownership and existing versions."
+            exit 1
+          fi
+          echo "Manual registration approved for codeintus@$VERSION at $GITHUB_SHA. SHA-256 $EXPECTED_SHA256. No package was published." >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish verified npm Beta with OIDC
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.mode == 'publish' &&
+      github.repository == 'Gagik666/codeintus' && github.repository_id == '1509968862' &&
+      github.repository_owner_id == '101127458' && github.ref == 'refs/heads/master' &&
+      inputs.version != '' && inputs.version == needs.package.outputs.version &&
+      needs.core.result == 'success' && needs.package.result == 'success' && needs.installed.result == 'success'
+    needs: *verified
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: *release-lock
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env: *release-env
+    steps:
+      - *approval
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - *npm-download
+      - *verify-release
+      - name: Refuse existing versions and capture latest
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 2 "$REGISTRY/codeintus" -o before.json
+          jq -e '.name == "codeintus" and (.versions | type == "object") and
+            (."dist-tags" | type == "object")' before.json
+          if jq -e --arg v "$VERSION" '.versions | has($v)' before.json; then
+            echo "::error::codeintus@$VERSION already exists"
+            exit 1
+          fi
+      - name: Publish the verified bytes once using npm Trusted Publishing
+        run: |
+          set -euo pipefail
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_URL"
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+          unset NODE_AUTH_TOKEN NPM_TOKEN
+          export NPM_CONFIG_USERCONFIG=/dev/null
+          node -e 'const [m,n,p] = process.argv[1].split(".").map(Number); if (!(m>11 || (m===11 && (n>5 || (n===5 && p>=1))))) throw Error("npm >=11.5.1 required")' "$(npm --version)"
+          npm publish "$TARBALL" --registry="$REGISTRY" --access public --tag beta --provenance --ignore-scripts
+      - name: Verify registry version, beta, unchanged latest and public tarball
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if curl -fsS -H 'Cache-Control: no-cache' "$REGISTRY/codeintus" -o after.json &&
+              jq -e --slurpfile before before.json --arg v "$VERSION" '
+                .versions[$v].name == "codeintus" and .versions[$v].version == $v and
+                ."dist-tags".beta == $v and ."dist-tags".latest == $before[0]."dist-tags".latest' after.json &&
+              curl -fsS "$REGISTRY/codeintus/-/codeintus-$VERSION.tgz" -o published.tgz &&
+              printf '%s  published.tgz\n' "$EXPECTED_SHA256" | sha256sum --check --strict -; then
+              echo "Verified codeintus@$VERSION on beta, SHA-256 $EXPECTED_SHA256. latest unchanged." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Publication may have succeeded. Inspect npm before taking any further action."
+          exit 1
