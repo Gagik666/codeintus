@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { StoredDependencyRecord } from "../../../../native/codetraxisCore";
+import type { StoredDependencyRecord } from "../../../../native/codeIntusCore";
 import type { NormalizedAstDocument, NormalizedAstNode } from "../../parsers/parserTypes";
 import type { AdapterFacet, FrameworkAdapterDescriptor, FrameworkEvidenceItem, FrameworkInstanceEvidence } from "./adapterCore";
 

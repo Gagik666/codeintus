@@ -162,7 +162,7 @@ export const GraphDetailsPanel = ({
                   type="button"
                   className={`${styles.btn} ${styles.btnPrimary}`}
                   data-testid="graph-open-source-btn"
-                  title="Open inside CodeTraxis source viewer"
+                  title="Open inside CodeIntus source viewer"
                   onClick={() => onOpenSource(navTarget)}
                 >
                   Open Source

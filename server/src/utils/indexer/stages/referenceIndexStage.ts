@@ -8,7 +8,7 @@ import type {
   StoredParseResultRecord,
   StoredSymbolRecord,
   SymbolReferenceInput,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import {
   MAX_DECOMPRESSED_AST_BYTES,
   type NormalizedAstDocument,

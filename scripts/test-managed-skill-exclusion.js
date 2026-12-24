@@ -5,15 +5,15 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const { ProjectLifecycleController } = require("../server/dist/utils/indexer/projectLifecycle");
 const { buildTreeAsync, buildTreeWithJsFallback } = require("../server/dist/utils/file/buildTree");
 const {
-  CODETRAXIS_OWNERSHIP_MARKER,
+  CODEINTUS_OWNERSHIP_MARKER,
   getManagedSkillBundleRoots,
 } = require("../server/dist/skills/managedSkillBundles");
 
-const MANAGED_ROOT = ".agents/skills/codetraxis";
+const MANAGED_ROOT = ".agents/skills/codeintus";
 const MANAGED_SYMBOL = "ManagedSkillPollutionSentinel";
 const USER_SYMBOL = "UserAuthoredSkillSentinel";
 const MANAGED_LITERAL = "managed-skill-literal-sentinel";
@@ -26,8 +26,8 @@ function write(root, rel, content) {
 
 function metadata() {
   return JSON.stringify({
-    skillName: "codetraxis",
-    ownershipMarker: CODETRAXIS_OWNERSHIP_MARKER,
+    skillName: "codeintus",
+    ownershipMarker: CODEINTUS_OWNERSHIP_MARKER,
     managedFiles: [],
   });
 }
@@ -165,12 +165,12 @@ async function main() {
     lifecycle = null;
 
     // Path boundaries: similarly named and user-authored sibling skills stay visible.
-    write(project, ".agents/skills/codetraxis-extra/source.ts", "export const BoundarySibling = true;\n");
+    write(project, ".agents/skills/codeintus-extra/source.ts", "export const BoundarySibling = true;\n");
     const boundaryTree = flatten((await buildTreeAsync(project)).tree);
-    assert.ok(boundaryTree.includes(".agents/skills/codetraxis-extra/source.ts"));
+    assert.ok(boundaryTree.includes(".agents/skills/codeintus-extra/source.ts"));
 
     // A symlinked marker cannot claim ownership of a bundle.
-    const cursorRoot = ".cursor/skills/codetraxis";
+    const cursorRoot = ".cursor/skills/codeintus";
     const externalMetadata = path.join(temp, "external-metadata.json");
     fs.writeFileSync(externalMetadata, metadata());
     fs.mkdirSync(path.join(project, cursorRoot), { recursive: true });
@@ -187,7 +187,7 @@ async function main() {
     assert.deepEqual(getManagedSkillBundleRoots(project), [MANAGED_ROOT]);
     write(project, `${MANAGED_ROOT}/metadata.json`, metadata());
     assert.deepEqual(getManagedSkillBundleRoots(project), [MANAGED_ROOT]);
-    const renamedRoot = ".agents/skills/codetraxis-renamed";
+    const renamedRoot = ".agents/skills/codeintus-renamed";
     fs.renameSync(path.join(project, MANAGED_ROOT), path.join(project, renamedRoot));
     assert.deepEqual(getManagedSkillBundleRoots(project), []);
     assert.ok(flatten((await buildTreeAsync(project)).tree).some((entry) => entry.startsWith(renamedRoot)));

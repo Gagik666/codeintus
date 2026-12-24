@@ -1,30 +1,29 @@
 {
-    "name": "codetraxis",
-    "version": "1.0.6",
-    "description": "React & React Native debug tool with network inspector, console timeline and live file explorer",
+    "name": "codeintus",
+    "version": "1.0.6-beta.1",
+    "publishConfig": {
+        "tag": "beta"
+    },
+    "description": "Local JavaScript debugging dashboard for web and React Native apps. Inspect Next.js client and server network requests, console logs and errors together.",
     "keywords": [
-        "react debug tool",
-        "network inspector",
-        "console logger",
-        "devtools alternative",
-        "axios interceptor",
-        "fetch interceptor",
-        "debug panel",
-        "developer tool",
-        "react native debug",
-        "expo debug tool",
-        "file explorer",
-        "console timeline",
-        "debug console",
-        "local devtools",
-        "xhr inspector"
+        "devtools",
+        "javascript",
+        "debugging",
+        "nextjs",
+        "react-native",
+        "nodejs",
+        "network-inspector",
+        "console-inspector",
+        "server-side-rendering",
+        "seo-audit",
+        "cors-proxy"
     ],
     "license": "MIT",
     "engines": {
         "node": ">=18.0.0"
     },
     "bin": {
-        "codetraxis": "bin/cli.js"
+        "codeintus": "bin/cli.js"
     },
     "main": "server/dist/index.js",
     "files": [
@@ -33,13 +32,15 @@
         "!server/dist/offline",
         "!server/dist/offline/**",
         "client/dist",
-        "codetraxisAgent-dist"
+        "client/public/assets/codeintus.webp",
+        "codeIntusAgent-dist"
     ],
     "scripts": {
         "dev": "node scripts/ensure-core.js --dev && concurrently \"npm run dev --prefix client\" \"npm run dev --prefix server\"",
         "build:core": "node scripts/build-core.js",
         "verify:core": "node scripts/verify-core.js",
-        "test:core": "cargo test --manifest-path native/codetraxis-core/Cargo.toml && node native/codetraxis-core/tests/test_binding.js && node scripts/test-native-integration.js && node scripts/test-scanner-parity.js && node scripts/test-watcher-integration.js && node scripts/test-incremental-tree.js && node scripts/test-tree-hardening.js && node scripts/test-storage-core.js && node scripts/test-pipeline-engine.js && node scripts/test-project-discovery.js && node scripts/test-file-classification.js && node scripts/test-source-parsing.js && node scripts/test-symbol-index.js && node scripts/test-dependency-index.js && node scripts/test-project-graph.js && node scripts/test-knowledge-layer.js && node scripts/test-skills.js && node scripts/test-agent-integration.js && node scripts/test-indexing-lifecycle.js && node scripts/test-indexing-ui.mjs && node scripts/test-project-graph-api.js && node scripts/test-project-graph-ui.mjs && node scripts/test-external-editor.js",
+        "test:core": "cargo test --manifest-path native/codeintus-core/Cargo.toml && node native/codeintus-core/tests/test_binding.js && node scripts/test-native-integration.js && node scripts/test-scanner-parity.js && node scripts/test-watcher-integration.js && node scripts/test-incremental-tree.js && node scripts/test-tree-hardening.js && node scripts/test-storage-core.js && node scripts/test-pipeline-engine.js && node scripts/test-project-discovery.js && node scripts/test-file-classification.js && node scripts/test-source-parsing.js && node scripts/test-symbol-index.js && node scripts/test-dependency-index.js && node scripts/test-project-graph.js && node scripts/test-knowledge-layer.js && node scripts/test-skills.js && node scripts/test-agent-integration.js && node scripts/test-indexing-lifecycle.js && node scripts/test-indexing-ui.mjs && node scripts/test-project-graph-api.js && node scripts/test-project-graph-ui.mjs && node scripts/test-external-editor.js",
+        "test:cors": "npm run build:agent && npm run build:server && node scripts/test-cors-proxy.cjs",
         "test:agent-integration": "node scripts/test-agent-integration.js",
         "test:editor": "node scripts/test-external-editor.js",
         "test:graph:api": "node scripts/test-project-graph-api.js",
@@ -78,17 +79,18 @@
         "bench:pipeline": "node scripts/benchmark-pipeline-engine.js",
         "bench:discovery": "node scripts/benchmark-project-discovery.js",
         "bench:classify": "node scripts/benchmark-file-classification.js",
-        "lint:core": "cargo clippy --manifest-path native/codetraxis-core/Cargo.toml -- -D warnings",
-        "fmt:core": "cargo fmt --manifest-path native/codetraxis-core/Cargo.toml --check",
+        "lint:core": "cargo clippy --manifest-path native/codeintus-core/Cargo.toml -- -D warnings",
+        "fmt:core": "cargo fmt --manifest-path native/codeintus-core/Cargo.toml --check",
         "build:server": "tsc -p server/tsconfig.json",
         "build:client": "vite build --config client/vite.config.ts",
-        "build:agent": "tsc -p codetraxisAgent/tsconfig.json",
+        "build:agent": "tsc -p codeIntusAgent/tsconfig.json && esbuild codeIntusAgent-dist/server.js --bundle --platform=node --format=cjs --define:process.env.WS_NO_BUFFER_UTIL=true --define:process.env.WS_NO_UTF_8_VALIDATE=true --outfile=codeIntusAgent-dist/server.cjs",
         "build": "npm run build:core && npm run build:agent && npm run build:server && npm run build:client && npm run verify:core",
         "start": "node server/dist/index.js",
-        "codetraxis": "node bin/cli.js ."
+        "codeintus": "node bin/cli.js ."
     },
     "devDependencies": {
         "concurrently": "^9.0.0",
+        "esbuild": "0.25.12",
         "vite": "^6.0.0"
     },
     "dependencies": {
@@ -101,17 +103,21 @@
         "express": "^5.2.1",
         "get-port": "^7.2.0",
         "ignore": "^7.0.5",
+        "image-size": "^2.4.0",
+        "ipaddr.js": "^2.5.0",
         "open": "^11.0.0",
+        "parse5": "^7.3.0",
+        "robots-parser": "^3.1.2",
         "ws": "^8.20.0",
         "zod": "3.25.76"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/Gagik666/codetraxis.git"
+        "url": "git+https://github.com/Gagik666/codeintus.git"
     },
     "author": "Gagik Vardanyan",
     "bugs": {
-        "url": "https://github.com/Gagik666/codetraxis/issues"
+        "url": "https://github.com/Gagik666/codeintus/issues"
     },
-    "homepage": "https://github.com/Gagik666/codetraxis#readme"
+    "homepage": "https://github.com/Gagik666/codeintus#readme"
 }

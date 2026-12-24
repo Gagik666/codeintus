@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const { ProjectLifecycleController } = require("../server/dist/utils/indexer");
 const { ProjectQueryService } = require("../server/dist/skills");
 

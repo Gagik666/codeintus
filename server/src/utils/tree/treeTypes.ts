@@ -17,7 +17,7 @@ export interface SnapshotNode {
 }
 
 /**
- * Public hierarchical TreeNode matching CodeTraxis File Tree model.
+ * Public hierarchical TreeNode matching CodeIntus File Tree model.
  */
 export interface TreeNode {
   name: string;

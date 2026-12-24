@@ -4,8 +4,8 @@ import { MAX_DECOMPRESSED_AST_BYTES, type NormalizedAstNode } from "../utils/ind
 import {
   getClassificationsByFileIds, getFileByPath, getParseResultsByFileIds, queryOutgoingReferences, getAstArtifactByFileId,
   type StoredFileRecord, type StoredSymbolRecord,
-} from "../native/codetraxisCore";
-import type { DeferredEvidence } from "../utils/indexer/knowledge/evidenceContinuation";
+} from "../native/codeIntusCore";
+import { focusedResultBytes, type DeferredEvidence } from "../utils/indexer/knowledge/evidenceContinuation";
 import { ContextSourceReadCache, readVerifiedRedactedExcerpt } from "../utils/indexer/knowledge/sourceExcerptReader";
 import { crossFileImplementations } from "./crossFileImplementation";
 import { focusCandidates, type FocusCandidate } from "./focusedCandidates";
@@ -22,7 +22,7 @@ interface ReferenceProof {
 
 export async function focusedEvidence(root:string, file:StoredFileRecord, focus:InspectionFocus,
   explicit:StoredSymbolRecord | null, limit:number, references:(id:string)=>Promise<ReferenceProof>,
-  visiblePaths:(ids:number[])=>Promise<Map<number,{relativePath:string}>>, signal?:AbortSignal) {
+  visiblePaths:(ids:number[])=>Promise<Map<number,{relativePath:string}>>, signal?:AbortSignal, implementationOnly = false) {
   const storage = {
     getFileByPath: (p:string) => getFileByPath(root,p),
     getClassificationsByFileIds: (ids:number[]) => getClassificationsByFileIds(root,ids),
@@ -40,7 +40,9 @@ export async function focusedEvidence(root:string, file:StoredFileRecord, focus:
   };
   let ast: ReturnType<typeof readAst> | undefined;
   const loadAst = () => ast ??= readAst();
-  const {ranges, missing} = await focusCandidates(root,file,focus,explicit,
+  const {ranges, missing} = implementationOnly && explicit
+    ? {ranges:[] as FocusCandidate[], missing:new Set([explicit.name])}
+    : await focusCandidates(root,file,focus,explicit,
     [...plan.decomposition.entities, ...plan.decomposition.operations],loadAst,signal);
   const cache = new ContextSourceReadCache();
   if (!focus.range && /implement|reducer|definition/i.test(focus.task+" "+(focus.obligation??""))) {
@@ -59,7 +61,7 @@ export async function focusedEvidence(root:string, file:StoredFileRecord, focus:
       }
     }
     if (names.size) {
-      const found = await crossFileImplementations(root,file,names,cache,visiblePaths,signal);
+      const found = await crossFileImplementations(root,file,names,cache,visiblePaths,signal,explicit);
       if (found.length && ranges.length===1 && !ranges[0].requirement) ranges.pop();
       for (const candidate of found) {
         const same = ranges.find(range => range.symbol?.symbolId === candidate.symbol?.symbolId && range.requirement);
@@ -84,14 +86,14 @@ export async function focusedEvidence(root:string, file:StoredFileRecord, focus:
     if (excerpt.stale) throw new LocalApiError("SOURCE_SNAPSHOT_CHANGED","Reopen the current source revision.");
     if (excerpt.ok && focus.range && excerpt.availableEndLine !== undefined && range.endLine > excerpt.availableEndLine) {
       const endLine = excerpt.availableEndLine;
-      if (range.startLine > endLine) throw new LocalApiError("EXCERPT_UNAVAILABLE","Requested range starts after EOF.");
+      if (!endLine) throw new LocalApiError("EXCERPT_UNAVAILABLE","The file has no source lines.");
       throw new LocalApiError("EXCERPT_UNAVAILABLE","Requested range extends beyond EOF.", {details:{
-        availableRange:{startLine:1,endLine}, suggestedRange:{startLine:range.startLine,endLine},
+        availableRange:{startLine:1,endLine}, suggestedRange:{startLine:Math.min(range.startLine,endLine),endLine},
       }});
     }
     if (!excerpt.ok || !excerpt.sourceFingerprint || excerpt.endLine < range.endLine) throw new LocalApiError("EXCERPT_UNAVAILABLE","Requested range is unavailable.");
     const lines = excerpt.text.split("\n");
-    const citation = {relativePath:source.relativePath, sourceFingerprint:excerpt.sourceFingerprint,
+    const citation = {relativePath:source.relativePath, relationKind:range.relationKind, sourceFingerprint:excerpt.sourceFingerprint,
       symbolId:symbol?.symbolId, name:symbol?.name, ...(range.requirement ? {requirement:range.requirement,alsoSupports:range.aliases} : {}),redaction:excerpt.redaction};
     // Split only on line boundaries. Reserve space for the page envelope and cursor.
     function addRange(first:number, end:number) {
@@ -99,7 +101,7 @@ export async function focusedEvidence(root:string, file:StoredFileRecord, focus:
       const startLine = range.startLine + first;
       const endLine = range.startLine + end - 1;
       const item = {...citation,startLine,endLine,redaction:excerpt.redactionForRange!(startLine,endLine),text:lines.slice(first,end).join("\n")};
-      if (Buffer.byteLength(JSON.stringify(item)) <= limit-700) {
+      if (focusedResultBytes(item) <= limit-700) {
         items.push({kind:"excerpt",item});
       } else if (end-first > 1) {
         const middle = first+Math.floor((end-first)/2);
@@ -208,5 +210,5 @@ export async function focusedEvidence(root:string, file:StoredFileRecord, focus:
   }
   await cache.verifyReusedSources();
   const unassessed = [...new Set(obligations.filter(ob => ob.priority === "required").map(ob => ob.kind))];
-  return {items, unassessed, groups, anchors:cache.fingerprints().map(([relativePath,sourceFingerprint])=>({relativePath,sourceFingerprint}))};
+  return {implementation:ranges.find(range => range.relationKind), items, unassessed, groups, anchors:cache.fingerprints().map(([relativePath,sourceFingerprint])=>({relativePath,sourceFingerprint}))};
 }

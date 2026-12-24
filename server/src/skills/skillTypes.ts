@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const SKILL_NAME = "codetraxis";
-export const SKILL_TEMPLATE_VERSION = "4.8.0";
+export const SKILL_NAME = "codeintus";
+export const SKILL_TEMPLATE_VERSION = "4.8.1";
 export const SKILL_SCHEMA_VERSION = 3;
 
 export const LOCAL_API_PREFIX = "/api/skills/v1";

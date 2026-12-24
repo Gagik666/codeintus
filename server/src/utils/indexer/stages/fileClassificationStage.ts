@@ -2,7 +2,7 @@ import type {
   FileClassificationInput,
   StoredClassificationRecord,
   StoredFileRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import { StageCancelledError } from "../stageErrors";
 import type { IndexStage, IndexStageContext, IndexStageResult } from "../stageTypes";
 import { PROJECT_DISCOVERY_STAGE_ID } from "./projectDiscoveryStage";

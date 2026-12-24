@@ -9,7 +9,7 @@ import {
     scanProjectSync,
     type ScanNode,
     type ScanIssue,
-} from "../../native/codetraxisCore";
+} from "../../native/codeIntusCore";
 import { getManagedSkillBundleRoots } from "../../skills/managedSkillBundles";
 
 export type TreeNode = {
@@ -230,7 +230,7 @@ export function buildTreeWithJsFallback(
 }
 
 /**
- * Transforms Rust ScanNode hierarchy into CodeTraxis TreeNode hierarchy with Git statuses.
+ * Transforms Rust ScanNode hierarchy into CodeIntus TreeNode hierarchy with Git statuses.
  */
 export function convertScanNodesToTreeNodes(
     nodes: ScanNode[],

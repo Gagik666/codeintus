@@ -1,5 +1,5 @@
 import type { SnapshotNode, TreeNode } from "./treeTypes";
-import type { ScanIssue } from "../../native/codetraxisCore";
+import type { ScanIssue } from "../../native/codeIntusCore";
 
 /**
  * In-memory canonical snapshot of a project filesystem tree.

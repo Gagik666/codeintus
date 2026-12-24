@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   createProjectKnowledgeService,
   expandIdentifierTokens,
@@ -393,7 +393,7 @@ async function runBenchmarkForScale(tmpRoot, numFiles) {
 }
 
 (async () => {
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-p7-bench-"));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-p7-bench-"));
   try {
     for (const n of [1000, 5000, 10000, 25000]) {
       const r = await runBenchmarkForScale(tmpRoot, n);

@@ -1,8 +1,10 @@
+import { crossFileImplementations } from "./crossFileImplementation";
+import type { FocusCandidate } from "./focusedCandidates";
 import { focusedEvidence } from "./focusedInspection";
 import type { InspectionFocus } from "./skillTypes";
 import { randomUUID } from "node:crypto";
 import { fitNavigationPage } from "./navigationBudget";
-import { inspectTarget, previewContinuation, type DeferredEvidence } from "../utils/indexer/knowledge/evidenceContinuation";
+import { focusedResultBytes, inspectTarget, previewContinuation, type DeferredEvidence } from "../utils/indexer/knowledge/evidenceContinuation";
 import { EvidencePages, focusedByteLimit } from "./evidencePages";
 import fs from "node:fs";
 import path from "node:path";
@@ -43,7 +45,7 @@ import {
   type StoredDependencyRecord,
   type StoredFileRecord,
   type StoredSymbolRecord,
-} from "../native/codetraxisCore";
+} from "../native/codeIntusCore";
 import {
   makeFileNodeId,
   makeSymbolNodeId,
@@ -238,7 +240,7 @@ export function resolveRegisteredProject(
     : createLifecycleQueryHost(access);
   const openProjects = host.binding.listProjects();
   if (openProjects.length === 0) {
-    throw new LocalApiError("NO_ACTIVE_PROJECT", "No project is currently open in CodeTraxis.", {
+    throw new LocalApiError("NO_ACTIVE_PROJECT", "No project is currently open in CodeIntus.", {
       retryable: true,
     });
   }
@@ -253,7 +255,7 @@ export function resolveRegisteredProject(
     if (!selected) {
       throw new LocalApiError(
         "PROJECT_NOT_REGISTERED",
-        `Project '${normalizedId}' is not currently registered or open in CodeTraxis.`,
+        `Project '${normalizedId}' is not currently registered or open in CodeIntus.`,
         {
           retryable: false,
           details: {
@@ -271,7 +273,7 @@ export function resolveRegisteredProject(
   } else {
     throw new LocalApiError(
       "PROJECT_NOT_REGISTERED",
-      "Multiple projects are open in CodeTraxis. Specify projectId to select one.",
+      "Multiple projects are open in CodeIntus. Specify projectId to select one.",
       {
         retryable: false,
         details: {
@@ -356,7 +358,7 @@ export function assertProjectIndexReady(
   if (!isCoreAvailable()) {
     throw new LocalApiError(
       "SERVER_UNAVAILABLE",
-      "Native CodeTraxis SQLite storage core is unavailable in this runtime.",
+      "Native CodeIntus SQLite storage core is unavailable in this runtime.",
       { retryable: false }
     );
   }
@@ -543,7 +545,7 @@ export function normalizeAndValidateRelativePath(
   if (isSensitivePath(normalized)) {
     throw new LocalApiError(
       "ACCESS_DENIED",
-      "Access to sensitive/secret file paths is blocked by CodeTraxis security policy."
+      "Access to sensitive/secret file paths is blocked by CodeIntus security policy."
     );
   }
 
@@ -730,6 +732,13 @@ function matchesSymbolKindFilter(actualKind: string, requestedKind: string): boo
     );
   }
   return actualKind === requestedKind;
+}
+
+function implementationTarget(candidate?: FocusCandidate) {
+  if (!candidate?.file || !candidate.symbol) return {status:"unverified"};
+  return {status:"resolved", relationKind:candidate.relationKind, symbolId:candidate.symbol.symbolId,
+    relativePath:candidate.file.relativePath, startLine:candidate.startLine, endLine:candidate.endLine,
+    sourceFingerprint:candidate.hash};
 }
 
 function summarizeSymbolRecord(
@@ -1779,9 +1788,15 @@ export class ContextQueryKernel {
       symbolId: string;
       maxTokens?: number;
       maxExcerpts?: number;
+      view?: "implementation";
+      maxBytes?: number;
     },
     signal?: AbortSignal
   ): Promise<Record<string, unknown>> {
+    if (options.view === "implementation") {
+      return this.getFileContext({projectId:options.projectId, maxTokens:options.maxTokens,
+        focus:{task:"Verify implementation", symbolId:options.symbolId, maxBytes:options.maxBytes}}, signal, true);
+    }
     const resolved = resolveRegisteredProject(this.host, options.projectId);
     const requiredStages = [
       PROJECT_DISCOVERY_STAGE_ID,
@@ -1808,6 +1823,12 @@ export class ContextQueryKernel {
       throw new LocalApiError("ACCESS_DENIED", "Access to symbols inside sensitive paths is blocked.");
     }
 
+    const symbol = summarizeSymbolRecord(sym, declInfo);
+    const cache = new ContextSourceReadCache();
+    const origin = await getFileByPath(resolved.canonicalRoot,declInfo.relativePath);
+    const candidates = origin && /\.[cm]?[jt]sx?$/i.test(origin.relativePath)
+      ? await crossFileImplementations(resolved.canonicalRoot,origin,new Set([sym.name]),cache,
+        ids => resolveFileIdRelativePathMap(resolved.canonicalRoot,ids),signal,sym) : [];
     const graphSvc = this.host.index.getProjectGraph(resolved.canonicalRoot);
     const knowledgeSvc = this.host.index.getKnowledgeService(resolved.canonicalRoot);
     const [pack, relatedFiles] = await Promise.all([
@@ -1819,10 +1840,11 @@ export class ContextQueryKernel {
       graphSvc.getFilesRelatedToSymbol(sym.symbolId, 20),
     ]);
 
+    await cache.verifyReusedSources();
     assertConsistencyUnchanged(this.host, resolved, requiredStages, consistencyBefore, "Symbol context");
     return {
       project: resolved.summary,
-      symbol: summarizeSymbolRecord(sym, declInfo),
+      symbol, implementation:implementationTarget(candidates[0]),
       relatedFiles: relatedFiles
         .filter((r) => !r.fileNode.relativePath || !isSensitivePath(r.fileNode.relativePath))
         .map((r) => ({
@@ -1962,7 +1984,8 @@ export class ContextQueryKernel {
       maxSymbols?: number;
       maxExcerpts?: number;
     },
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    implementationOnly = false
   ): Promise<Record<string, unknown>> {
     const resolved = resolveRegisteredProject(this.host, options.projectId);
     if (options.focus || options.view === "focused") {
@@ -1977,13 +2000,14 @@ export class ContextQueryKernel {
         fileId: options.fileId ?? (options.relativePath ? undefined : symbol?.fileId)});
       if (symbol && symbol.fileId !== file.fileId) throw new LocalApiError("INVALID_INPUT", "Symbol and file selectors disagree.");
       const limit = Math.min(focus.maxBytes ?? 8800, (options.maxTokens ?? 2200) * 4);
-      const {items, unassessed, groups, anchors} = await focusedEvidence(resolved.canonicalRoot, file, focus, symbol, limit,
+      const {implementation, items, unassessed, groups, anchors} = await focusedEvidence(resolved.canonicalRoot, file, focus, symbol, limit,
         id => this.findSymbolReferences({projectId:options.projectId,symbolId:id,includeSource:true,limit:3,redactBeforeSlicing:true},signal),
-        ids => resolveFileIdRelativePathMap(resolved.canonicalRoot,ids), signal);
+        ids => resolveFileIdRelativePathMap(resolved.canonicalRoot,ids), signal, implementationOnly);
       assertConsistencyUnchanged(this.host,resolved,stages,revision,"Focused inspection");
       const id = randomUUID();
       type RequirementStatus = "supported" | "deferred" | "unverified";
-      const result = {[focusedByteLimit]:limit, project:resolved.summary, complete:"unknown", unassessed, evidence:[] as DeferredEvidence[],
+      const result = {[focusedByteLimit]:limit, project:resolved.summary, ...(implementationOnly && symbol ? {symbol:{symbolId:symbol.symbolId, name:symbol.name, kind:symbol.kind,
+          relativePath:file.relativePath, lineRange:{startLine:symbol.startLine,endLine:symbol.endLine}}, implementation:implementationTarget(implementation)} : {}), complete:"unknown", unassessed, evidence:[] as DeferredEvidence[],
         requirements:undefined as Record<RequirementStatus,string[]> | undefined,
         requirementCounts:undefined as Record<RequirementStatus,number> | undefined,
         preview:undefined as ReturnType<typeof previewContinuation> | undefined,
@@ -2005,7 +2029,7 @@ export class ContextQueryKernel {
           result.requirementCounts = {supported:state.supported.length,deferred:state.deferred.length,unverified:state.unverified.length};
         }
       }
-      const serializedBytes = () => Buffer.byteLength(JSON.stringify({apiVersion:1,...result}));
+      const serializedBytes = () => focusedResultBytes({apiVersion:1,...result});
       updateRequirements();
       for (const item of items) {
         result.evidence.push(item);
@@ -2020,12 +2044,12 @@ export class ContextQueryKernel {
       }
       if (result.nextCursor && resolved.projectId) {
         let remaining = items.slice(result.evidence.length);
-        result.preview = previewContinuation(remaining,id,resolved.projectId,resolved.summary,limit/4,unassessed);
+        result.preview = previewContinuation(remaining,id,resolved.projectId,resolved.summary,limit/4,unassessed,true);
         while (result.evidence.length > 1 && serializedBytes() > limit) {
           result.evidence.pop();
           updateRequirements();
           remaining = items.slice(result.evidence.length);
-          result.preview = previewContinuation(remaining,id,resolved.projectId,resolved.summary,limit/4,unassessed);
+          result.preview = previewContinuation(remaining,id,resolved.projectId,resolved.summary,limit/4,unassessed,true);
         }
         result.preview.maxTokens = Math.max(400,Math.ceil(limit/4));
         if (serializedBytes() > limit) delete result.preview;

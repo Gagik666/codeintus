@@ -163,6 +163,11 @@
 
 .loading,
 .empty {
+  padding: 16px;
+  background: #101721;
+  color: #acbed5;
+  text-align: center;
+  line-height: 1.5;
   width: 100%;
   height: 100%;
   display: flex;

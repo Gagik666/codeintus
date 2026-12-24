@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const assert=require("node:assert/strict");const {performance}=require("node:perf_hooks");
 const path=require("node:path");
-const serverDist=path.resolve(process.env.CODETRAXIS_SERVER_DIST||path.join(__dirname,"..","server","dist"));
+const serverDist=path.resolve(process.env.CODEINTUS_SERVER_DIST||path.join(__dirname,"..","server","dist"));
 const {ApproxCharTokenCounter}=require(path.join(serverDist,"utils/indexer/knowledge/tokenizer"));
 const {selectBudgetedAgentEvidence,ContextBudgetTooSmallError}=require(path.join(serverDist,"utils/indexer/knowledge/budgetedEvidenceSelector"));
 const counter=new ApproxCharTokenCounter(),long="implementation evidence ".repeat(45);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 4.5 End-to-End Agent, Server, and Client Redux Validation & Benchmarks.
+ * CodeIntus — Phase 4.5 End-to-End Agent, Server, and Client Redux Validation & Benchmarks.
  * Does NOT modify any production code. Saves raw metrics to scripts/phase45-results/agent-server-e2e.json.
  */
 
@@ -50,7 +50,7 @@ function summarizeLatencies(arr) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function prepareAgentTempDir() {
-  const DIST_DIR = path.resolve(process.cwd(), "codetraxisAgent-dist");
+  const DIST_DIR = path.resolve(process.cwd(), "codeIntusAgent-dist");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ct-p45-agent-"));
   const copy = (sDir, dDir) => {
     fs.mkdirSync(dDir, { recursive: true });

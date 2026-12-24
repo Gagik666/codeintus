@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { getKnowledgeUnitsByEntity, type StoredDependencyRecord, type StoredParseResultRecord, type StoredSymbolReferenceRecord } from "../../../native/codetraxisCore";
+import { getKnowledgeUnitsByEntity, type StoredDependencyRecord, type StoredParseResultRecord, type StoredSymbolReferenceRecord } from "../../../native/codeIntusCore";
 import type { NormalizedAstDocument, NormalizedAstNode } from "../parsers/parserTypes";
 import { MAX_DECOMPRESSED_AST_BYTES } from "../parsers/parserTypes";
 import { decodeValidatedAstArtifact } from "../parsers/validatedAstArtifact";

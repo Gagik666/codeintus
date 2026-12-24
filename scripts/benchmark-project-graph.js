@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 function nowMs() {
   return Number(process.hrtime.bigint()) / 1e6;
@@ -438,7 +438,7 @@ async function runScaleBenchmark(tmpRoot, numFiles) {
 }
 
 (async () => {
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-p6-bench-"));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-p6-bench-"));
   try {
     const results = [];
     for (const n of [1000, 5000, 10000, 25000]) {

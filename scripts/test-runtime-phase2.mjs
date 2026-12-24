@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const ROOT = process.cwd();
 
 const debugHub = require(path.join(ROOT, "server/dist/utils/agent/debugHub.js"));
-const core = require(path.join(ROOT, "server/dist/native/codetraxisCore.js"));
+const core = require(path.join(ROOT, "server/dist/native/codeIntusCore.js"));
 const { ProjectLifecycleController } = require(path.join(ROOT, "server/dist/utils/indexer/index.js"));
 const {
   LOCAL_API_PREFIX,
@@ -22,7 +22,7 @@ const {
 const express = require("express");
 
 function makeTmp(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-rt-p2-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-rt-p2-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -391,7 +391,7 @@ async function run() {
       headers: {
         Authorization: `Bearer ${sec.token}`,
         "Content-Type": "application/json",
-        "X-CodeTraxis-Client": "codetraxis-cli",
+        "X-CodeIntus-Client": "codeintus-cli",
       },
       body: JSON.stringify({
         projectId: pidA,
@@ -557,7 +557,7 @@ async function run() {
       headers: {
         Authorization: `Bearer ${sec.token}`,
         "Content-Type": "application/json",
-        "X-CodeTraxis-Client": "codetraxis-cli",
+        "X-CodeIntus-Client": "codeintus-cli",
       },
       body: JSON.stringify({ projectId: pidInvoice, query: invoiceTask, maxTokens: 4000 }),
     });

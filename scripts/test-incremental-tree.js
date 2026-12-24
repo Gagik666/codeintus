@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 3.5: Incremental Project Tree Engine Test Suite
+ * CodeIntus — Phase 3.5: Incremental Project Tree Engine Test Suite
  *
  * Exhaustively verifies the 25 core scenarios:
  *  1. Initial tree snapshot creation
@@ -44,7 +44,7 @@ const { IncrementalTreeEngine } = require(path.join(rootDir, "server/dist/utils/
 const { snapshotManager } = require(path.join(rootDir, "server/dist/utils/tree/snapshotManager.js"));
 const { recalculateAncestorStatuses } = require(path.join(rootDir, "server/dist/utils/tree/gitStatusTracker.js"));
 const watcherService = require(path.join(rootDir, "server/dist/utils/watcher/watcherService.js"));
-const { isCoreAvailable } = require(path.join(rootDir, "server/dist/native/codetraxisCore.js"));
+const { isCoreAvailable } = require(path.join(rootDir, "server/dist/native/codeIntusCore.js"));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -60,7 +60,7 @@ const c = {
 let passed = 0;
 let failed = 0;
 
-function createTempProject(prefix = "codetraxis-tree-test") {
+function createTempProject(prefix = "codeintus-tree-test") {
   const dir = path.join(os.tmpdir(), `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
@@ -194,7 +194,7 @@ function clientApplyPatch(state, patch) {
 // ─── Main Test Runner ──────────────────────────────────────────────────────────
 
 async function main() {
-  console.log(`\n${c.bold}${c.cyan}=== CodeTraxis Incremental Tree Engine Verification Suite ===${c.reset}\n`);
+  console.log(`\n${c.bold}${c.cyan}=== CodeIntus Incremental Tree Engine Verification Suite ===${c.reset}\n`);
 
   // 1. Initial tree snapshot creation
   await runTest("1. Initial tree snapshot creation", async () => {
@@ -685,22 +685,22 @@ async function main() {
       await engine.initialize();
 
       // Simulate agent files being written in one burst
-      fs.mkdirSync(path.join(dir, "codetraxisAgent/interceptors"), { recursive: true });
-      fs.writeFileSync(path.join(dir, "codetraxisAgent/index.js"), "export const a = 1;");
-      fs.writeFileSync(path.join(dir, "codetraxisAgent/shared.js"), "export const b = 2;");
-      fs.writeFileSync(path.join(dir, "codetraxisAgent/interceptors/console.js"), "export const c = 3;");
+      fs.mkdirSync(path.join(dir, "codeIntusAgent/interceptors"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "codeIntusAgent/index.js"), "export const a = 1;");
+      fs.writeFileSync(path.join(dir, "codeIntusAgent/shared.js"), "export const b = 2;");
+      fs.writeFileSync(path.join(dir, "codeIntusAgent/interceptors/console.js"), "export const c = 3;");
 
       const patch = await engine.handleBatch([
-        { kind: "addDir", path: "codetraxisAgent", isDir: true },
-        { kind: "add", path: "codetraxisAgent/index.js", isDir: false },
-        { kind: "add", path: "codetraxisAgent/shared.js", isDir: false },
-        { kind: "addDir", path: "codetraxisAgent/interceptors", isDir: true },
-        { kind: "add", path: "codetraxisAgent/interceptors/console.js", isDir: false },
+        { kind: "addDir", path: "codeIntusAgent", isDir: true },
+        { kind: "add", path: "codeIntusAgent/index.js", isDir: false },
+        { kind: "add", path: "codeIntusAgent/shared.js", isDir: false },
+        { kind: "addDir", path: "codeIntusAgent/interceptors", isDir: true },
+        { kind: "add", path: "codeIntusAgent/interceptors/console.js", isDir: false },
       ]);
 
       if (!patch) throw new Error("Expected patch for agent install");
       const snap = engine.getSnapshot();
-      if (!snap.hasNode("codetraxisAgent/interceptors/console.js")) {
+      if (!snap.hasNode("codeIntusAgent/interceptors/console.js")) {
         throw new Error("Agent subtree incomplete in snapshot");
       }
     } finally {

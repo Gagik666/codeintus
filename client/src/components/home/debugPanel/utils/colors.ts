@@ -17,21 +17,21 @@ export function getMethodColor(method = "", isError = false): string {
 
 export function getStatusColor(status?: number): string {
   if (!status) return "#838184";
-  if (status >= 200 && status < 300) return "#8f9d6a";
-  if (status >= 400) return "#f00";
+  if (status >= 200 && status < 300) return "#68dcaf";
+  if (status >= 400) return "#ff96aa";
   return "#cda869";
 }
 
 export function getTitleColor(event: DebugEvent): string {
   if (event.type === "console") {
     if (event.level === "warn") return "#cda869";
-    if (event.level === "error") return "#f00";
+    if (event.level === "error") return "#ff96aa";
     return "#7587a6";
   }
   if (event.type === "network") {
     return getMethodColor(
       event.method,
-      event.status != null && event.status >= 400,
+      event.state === "error" || (event.status != null && event.status >= 400),
     );
   }
   return "#7587a6";
@@ -40,7 +40,9 @@ export function getTitleColor(event: DebugEvent): string {
 export function getTitle(event: DebugEvent): string {
   if (event.type === "console") return event.level.toUpperCase();
   if (event.type === "network") {
-    const status = event.status ? ` (${event.status})` : "";
+    const status = event.status ? ` (${event.status})`
+      : event.transportState === "aborted" ? " aborted"
+      : event.state === "error" ? " failed" : "";
     return `${event.method ?? "NET"}${status}`;
   }
   return "EVENT";

@@ -6,7 +6,7 @@ import type {
   FileDependencyBundleInput,
   StoredModuleExportRecord,
   StoredModuleImportRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import { StageCancelledError } from "../stageErrors";
 import type {
   ChangeEventInput,

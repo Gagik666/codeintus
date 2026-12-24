@@ -1,4 +1,3 @@
-import { COLORS } from "../../../constants/colors/colors";
 import { useAppSelector } from "../../../hooks/redux/useRedux";
 import { selectAppTree } from "../../../redux/treeSlice/TreeSlice";
 import { selectAgentStatus, selectConnectionStatus } from "../../../redux/debugSlice/DebugSlice";
@@ -20,6 +19,7 @@ export const TopMenu = ({
   const agentStatus = useAppSelector(selectAgentStatus);
   const connectionStatus = useAppSelector(selectConnectionStatus);
 
+  const live = useAppSelector(s => !!s.debugReducer.runtimes?.length);
   const getStatusIcon = () => {
     switch (connectionStatus) {
       case "connected":
@@ -37,7 +37,7 @@ export const TopMenu = ({
   const getStatusColor = () => {
     switch (connectionStatus) {
       case "connected":
-        return "#4ade80";
+        return live ? "#5ce1b3" : "#fbbf24";
       case "connecting":
         return "#fbbf24";
       case "reconnecting":
@@ -52,7 +52,7 @@ export const TopMenu = ({
   const getStatusText = () => {
     switch (connectionStatus) {
       case "connected":
-        return "Agent";
+        return live ? "Connected" : "Waiting";
       case "connecting":
         return "Connecting...";
       case "reconnecting":
@@ -60,27 +60,21 @@ export const TopMenu = ({
       case "disconnected":
         return "Disconnected";
       default:
-        return "Agent";
+        return live ? "Connected" : "Waiting";
     }
   };
 
   return (
     <div
-      style={{
-        backgroundColor: COLORS.boxBackgroundDark,
-        borderBottomColor: COLORS.borderColor,
-      }}
       className={styles.container}
     >
       <div className={styles.leftSlot}>
+        <img src="/assets/codeintus.webp" alt="CodeIntus" width="32" height="32" />
+        <strong>CodeIntus</strong>
         <IndexingStatusBadge />
       </div>
 
       <p
-        style={{
-          color: COLORS.secondaryText,
-          backgroundColor: COLORS.boxBackgroundLight,
-        }}
         className={styles.title}
       >
         {appTree ? appTree.app.name : "Loading..."}
@@ -93,7 +87,7 @@ export const TopMenu = ({
             className={styles.skillsBadgeBtn}
             onClick={onRemoveAgent}
             data-testid="top-menu-skills-remove-btn"
-            title="Manage or remove installed CodeTraxis AI Agent Skills"
+            title="Manage or remove installed CodeIntus AI Agent Skills"
           >
             <span>Skills ({installedSkillsCount}) ×</span>
           </button>
@@ -107,7 +101,7 @@ export const TopMenu = ({
           title="Install Runtime Debug Agent or AI Agent Skills"
         >
           {agentStatus === "installing"
-            ? "Установка..."
+            ? "Installing…"
             : agentStatus === "installed"
               ? "+ AI Skills"
               : "+ Add Agent"}
@@ -129,7 +123,7 @@ export const TopMenu = ({
               className={styles.removeAgentBtn}
               onClick={onRemoveAgent}
               data-testid="top-menu-remove-agent-btn"
-              title="Удалить Debug Agent или AI Skills из проекта"
+              aria-label="Remove agent or skills" title="Remove agent or skills"
             >
               ×
             </button>

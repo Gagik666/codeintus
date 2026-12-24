@@ -32,7 +32,7 @@ function prepareAgentTempDir() {
       }
     }
   };
-  copyAndFix(path.resolve(process.cwd(), "codetraxisAgent-dist"), tmp);
+  copyAndFix(path.resolve(process.cwd(), "codeIntusAgent-dist"), tmp);
   return tmp;
 }
 

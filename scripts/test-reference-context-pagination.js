@@ -5,12 +5,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const serverDist = path.resolve(process.env.CODETRAXIS_SERVER_DIST || path.join(__dirname, "..", "server", "dist"));
-const core = require(path.join(serverDist, "native/codetraxisCore"));
+const serverDist = path.resolve(process.env.CODEINTUS_SERVER_DIST || path.join(__dirname, "..", "server", "dist"));
+const core = require(path.join(serverDist, "native/codeIntusCore"));
 const { ProjectLifecycleController } = require(path.join(serverDist, "utils/indexer"));
 
 async function main() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-ref-context-pages-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-ref-context-pages-"));
   const projectRoot = path.join(root, "project");
   const dataDir = path.join(root, "data");
   fs.mkdirSync(path.join(projectRoot, "src"), { recursive: true });
@@ -57,14 +57,14 @@ async function main() {
     assert.ok(lastTarget);
     const service = controller.getKnowledgeService(projectRoot);
 
-    process.env.CODETRAXIS_EXP_PERSISTENT_REFS = "1";
+    process.env.CODEINTUS_EXP_PERSISTENT_REFS = "1";
     service.clearCaches();
     const persistent = await service.getOrBuildInMemoryRefIndex("pagination-persistent");
     const persistentRefs = persistent.outByFileId.get(caller.fileId) ?? [];
     assert.equal(persistentRefs.length, count);
     assert.ok(persistentRefs.some((reference) => reference.targetSymbolId === lastTarget.symbolId));
 
-    process.env.CODETRAXIS_EXP_PERSISTENT_REFS = "0";
+    process.env.CODEINTUS_EXP_PERSISTENT_REFS = "0";
     service.clearCaches();
     const fallback = await service.getOrBuildInMemoryRefIndex("pagination-fallback");
     const fallbackRefs = fallback.outByFileId.get(caller.fileId) ?? [];
@@ -74,7 +74,7 @@ async function main() {
     console.log("PASS: persistent and fallback ContextPack candidate pagination includes later-page evidence");
     await handle.close();
   } finally {
-    delete process.env.CODETRAXIS_EXP_PERSISTENT_REFS;
+    delete process.env.CODEINTUS_EXP_PERSISTENT_REFS;
     await controller.shutdown().catch(() => {});
     await core.closeAllProjectStorages().catch(() => {});
     fs.rmSync(root, { recursive: true, force: true });

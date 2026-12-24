@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { performance, monitorEventLoopDelay } = require("node:perf_hooks");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   createProjectDiscoveryStage,
@@ -16,7 +16,7 @@ const {
 } = require("../server/dist/utils/indexer");
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-p55-bench-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-p55-bench-${label}-`));
 }
 
 function rmSafe(dir) {

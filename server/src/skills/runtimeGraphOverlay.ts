@@ -5,7 +5,7 @@ import {
   type GraphEdge,
   type GraphNode,
   type StoredSymbolRecord,
-} from "../native/codetraxisCore";
+} from "../native/codeIntusCore";
 import {
   correlateRuntimeStackToWorkspaceAsync,
   type HermesReleaseArtifact,

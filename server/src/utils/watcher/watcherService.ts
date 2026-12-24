@@ -9,7 +9,7 @@ import {
   startProjectWatcherAsync,
   type NativeWatcher,
   type WatchEvent,
-} from "../../native/codetraxisCore";
+} from "../../native/codeIntusCore";
 import { WatcherLogger, type WatcherLogLevel } from "./watcherLogger";
 import { EventCoalescer, type CoalescerMetrics, type FlushSummary } from "./eventCoalescer";
 import { IncrementalTreeEngine } from "../tree/incrementalTreeEngine";
@@ -124,7 +124,7 @@ export const startWatcher = (
 
   const projectId =
     options?.projectId ??
-    (process.env.CODETRAXIS_PROJECT_ID || "codetraxis-project");
+    (process.env.CODEINTUS_PROJECT_ID || "codeintus-project");
 
   // Coverage barrier: guarantees no caller (including early GET /api/tree) can
   // run the baseline tree scan before active watcher coverage is established.

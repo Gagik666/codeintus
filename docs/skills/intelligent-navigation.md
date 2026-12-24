@@ -2,7 +2,7 @@
 
 For Antigravity, see [native MCP setup, tool contracts and the comparison protocol](mcp-antigravity.md).
 
-CodeTraxis serves one live project index through a shared query service. Rust owns SQLite retrieval and graph traversal. The Context Engine ranks evidence and verifies excerpts against current source.
+CodeIntus serves one live project index through a shared query service. Rust owns SQLite retrieval and graph traversal. The Context Engine ranks evidence and verifies excerpts against current source.
 
 | Capability | Direct REST request under `/api/navigation/v1` |
 | --- | --- |
@@ -28,7 +28,7 @@ POST requests require JSON with the exact enabled project ID. GET requests requi
 
 Tokenless access trusts every local process able to reach the endpoint. The server checks the actual loopback socket peer and loopback Host, rejects forwarded and browser-origin requests, and serves only the listed read-only routes. It applies the shared query timeout, response cap, concurrency and rate controls independently of authenticated traffic. No management, credential, arbitrary file, database, or runtime control operation is available on this surface.
 
-Host sandbox approval does not change those API boundaries. When sandbox networking blocks a direct request, the generated Skill tells the agent to use its host's native command-approval mechanism for the exact HTTP command and bound loopback endpoint only, identify the target as the local read-only CodeTraxis Navigation API, and wait for explicit approval. It does not authorize global sandbox changes, persistent unrestricted permissions, automatic bypasses, or management API access. A denial or unavailable approval is reported as a host limitation.
+Host sandbox approval does not change those API boundaries. When sandbox networking blocks a direct request, the generated Skill tells the agent to use its host's native command-approval mechanism for the exact HTTP command and bound loopback endpoint only, identify the target as the local read-only CodeIntus Navigation API, and wait for explicit approval. It does not authorize global sandbox changes, persistent unrestricted permissions, automatic bypasses, or management API access. A denial or unavailable approval is reported as a host limitation.
 
 See [installation](installation.md) for consent and revocation, and the [Antigravity acceptance test](antigravity-acceptance.md) for the direct REST workflow.
 Deferred obligation metadata with `deliveryScope: "initial_page"` describes the

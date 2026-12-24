@@ -17,7 +17,7 @@ import {
   type GraphPathResult,
   type GraphStatsResult,
   type GraphUnresolvedDependencyRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import { isSensitivePath } from "../../security/secretRedactor";
 import { normalizeGraphNodeId } from "../../../skills/graphIdentifiers";
 import { validateRegisteredProjectIdParam } from "../indexingStatusService";

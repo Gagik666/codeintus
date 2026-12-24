@@ -1,0 +1,71 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  color: #acb6c3;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.body :is(button, input, textarea, select) {
+  color: #ccd3db;
+  background: #202328;
+  border: 1px solid #41464d;
+  border-radius: 4px;
+  font: inherit;
+  padding: 5px 9px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.body button {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.body button:hover {
+  background: #323946;
+}
+.body button[aria-pressed="true"] {
+  color: #acd6ff;
+  background: #213549;
+  border-color: #43698d;
+}
+.body button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.body input {
+  flex: 1 1 200px;
+}
+.body textarea {
+  width: 100%;
+  min-height: 90px;
+}
+.body summary {
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 32px;
+  padding: 0 9px;
+  color: #d9dfe6;
+}
+.body p {
+  margin: 6px 9px;
+}
+.info,
+.body a {
+  color: #86c4ff;
+}
+@container (max-width:420px) {
+  .body {
+    padding: 8px;
+  }
+  .body button {
+    padding: 4px 6px;
+  }
+}

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CLIENT_RELATIVE_SKILL_DIRS, SKILL_NAME } from "./skillTypes";
 
-export const CODETRAXIS_OWNERSHIP_MARKER = "codetraxis-managed-skill";
+export const CODEINTUS_OWNERSHIP_MARKER = "codeintus-managed-skill";
 
 const MANAGED_SKILL_ROOTS = Array.from(
   new Set(Object.values(CLIENT_RELATIVE_SKILL_DIRS).map((value) => value.replace(/\\/g, "/")))
@@ -47,7 +47,7 @@ export function isManagedSkillBundleRoot(projectRoot: string, relativeRoot: stri
       fs.readFileSync(path.join(projectRoot, ...metadataRel.split("/")), "utf8")
     ) as { ownershipMarker?: unknown; skillName?: unknown };
     return (
-      parsed.ownershipMarker === CODETRAXIS_OWNERSHIP_MARKER &&
+      parsed.ownershipMarker === CODEINTUS_OWNERSHIP_MARKER &&
       (parsed.skillName === undefined || parsed.skillName === SKILL_NAME)
     );
   } catch {

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 const assert=require("node:assert/strict");const fs=require("node:fs");const os=require("node:os");const path=require("node:path");
-const core=require("../server/dist/native/codetraxisCore");
+const core=require("../server/dist/native/codeIntusCore");
 const {BabelParserAdapter}=require("../server/dist/utils/indexer/parsers/babelParserAdapter");
 const {extractLiteralsFromAst}=require("../server/dist/utils/indexer/literals/literalExtractor");
 const {ProjectLifecycleController}=require("../server/dist/utils/indexer/projectLifecycle");
-const root=fs.mkdtempSync(path.join(os.tmpdir(),"codetraxis-literals-"));const dataDir=path.join(root,"data"),project=path.join(root,"project"),other=path.join(root,"other");fs.mkdirSync(project,{recursive:true});fs.mkdirSync(other,{recursive:true});
+const root=fs.mkdtempSync(path.join(os.tmpdir(),"codeintus-literals-"));const dataDir=path.join(root,"data"),project=path.join(root,"project"),other=path.join(root,"other");fs.mkdirSync(project,{recursive:true});fs.mkdirSync(other,{recursive:true});
 const lit=(id,kind,raw,decoded,start,extra={})=>({literalId:id,literalKind:kind,rawValue:raw,decodedValue:decoded,canonicalAlias:extra.alias??null,regexpFlags:extra.flags??null,isDynamicFragment:kind==="template_fragment_dynamic",startOffset:start,endOffset:start+raw.length,startLine:1,startColumn:start,endLine:1,endColumn:start+raw.length,ownerSymbolId:null});
 (async()=>{try{
   const sampleSource=`const emoji = "😀";\nimport x from "pkg/name";\nconst endpoint = "/api/\\u0061uth/version/";\nconst fixed = \`/static/path?q=1\`;\nconst dynamic = \`/users/${'${id}'}/details\`;\nconst matcher = /auth\\/v[0-9]+/iu;`;const parsed=new BabelParserAdapter().parse({relativePath:"src/sample.ts",language:"typescript",sourceText:sampleSource});

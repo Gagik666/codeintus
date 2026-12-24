@@ -59,7 +59,7 @@ export class WorkspaceMcp {
   status() {
     const diagnostics = Boolean(this.access.traceFile(this.id));
     try {
-      const entry = this.configData().mcpServers?.codetraxis;
+      const entry = this.configData().mcpServers?.codeintus;
       if (!entry) return {state:"unavailable",configured:false,diagnostics};
       const owned = read<Binding>(this.binding);
       if (!owned || !isDeepStrictEqual(owned.entry,entry)) return {state:"conflict",configured:false};
@@ -76,19 +76,19 @@ export class WorkspaceMcp {
     }
     directory(dir);
     directory(path.dirname(this.binding));
-    const lock = this.config+".codetraxis.lock";
+    const lock = this.config+".codeintus.lock";
     const fd = fs.openSync(lock,"wx",0o600);
     try {
       const original = this.configData();
       const servers = {...original.mcpServers};
       const old = read<Binding>(this.binding);
-      if (servers.codetraxis !== undefined && !isDeepStrictEqual(servers.codetraxis,old?.entry)) {
-        throw Error("Existing codetraxis MCP entry was edited or belongs to another installation.");
+      if (servers.codeintus !== undefined && !isDeepStrictEqual(servers.codeintus,old?.entry)) {
+        throw Error("Existing codeintus MCP entry was edited or belongs to another installation.");
       }
-      if (old && old.ownerPid !== process.pid && running(old.ownerPid)) throw Error("Another running CodeTraxis instance owns this project connection.");
+      if (old && old.ownerPid !== process.pid && running(old.ownerPid)) throw Error("Another running CodeIntus instance owns this project connection.");
       if (remove) {
-        if (servers.codetraxis !== undefined) {
-          delete servers.codetraxis;
+        if (servers.codeintus !== undefined) {
+          delete servers.codeintus;
           const updated = {...original,mcpServers:servers};
           if (old?.createdServers && Object.keys(servers).length === 0) delete (updated as Config).mcpServers;
           if (old?.createdConfig && Object.keys(updated).length === 0) fs.unlinkSync(this.config);
@@ -102,9 +102,9 @@ export class WorkspaceMcp {
           write(this.binding,{projectId:this.id,port,token,ownerPid:process.pid,diagnostics,entry:this.entry,
             createdConfig:old?.createdConfig ?? !fs.existsSync(this.config),
             createdServers:old?.createdServers ?? !original.mcpServers});
-          if (!isDeepStrictEqual(servers.codetraxis,this.entry)) {
+          if (!isDeepStrictEqual(servers.codeintus,this.entry)) {
             if (!isDeepStrictEqual(original,this.configData())) throw Error("MCP configuration changed. Retry connection.");
-            write(this.config,{...original,mcpServers:{...servers,codetraxis:this.entry}});
+            write(this.config,{...original,mcpServers:{...servers,codeintus:this.entry}});
           }
         } catch (error) {
           if (old) write(this.binding,old); else fs.rmSync(this.binding,{force:true});
@@ -118,14 +118,14 @@ export class WorkspaceMcp {
   async probe() {
     // Launch only our known executable, never a command read from a workspace file.
     const transport = new StdioClientTransport({...this.entry,stderr:"ignore",
-      env:{CODETRAXIS_MCP_PROBE:"1", ...(process.env.NODE_PATH ? {NODE_PATH:process.env.NODE_PATH} : {})}});
-    const client = new Client({name:"codetraxis-dashboard",version:"1"});
+      env:{CODEINTUS_MCP_PROBE:"1", ...(process.env.NODE_PATH ? {NODE_PATH:process.env.NODE_PATH} : {})}});
+    const client = new Client({name:"codeintus-dashboard",version:"1"});
     const timeout = {timeout:8000};
     try {
       await client.connect(transport,timeout);
       const list = await client.listTools({},timeout);
-      if (!list.tools.some(t=>t.name==="codetraxis_context")) return false;
-      const result = await client.callTool({name:"codetraxis_status",arguments:{}},undefined,timeout);
+      if (!list.tools.some(t=>t.name==="codeintus_context")) return false;
+      const result = await client.callTool({name:"codeintus_status",arguments:{}},undefined,timeout);
       const block = Array.isArray(result.content) ? result.content[0] : undefined;
       return !result.isError && block?.type==="text" && JSON.parse(block.text).project.projectId===this.id;
     } catch {return false;} finally {await client.close().catch(()=>{});}

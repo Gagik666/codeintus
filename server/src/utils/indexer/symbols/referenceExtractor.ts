@@ -5,7 +5,7 @@ import type {
   StoredModuleExportRecord,
   StoredSymbolRecord,
   SymbolRecordInput,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import type { NormalizedAstDocument, NormalizedAstNode } from "../parsers/parserTypes";
 
 export type ExtractedRefKind =

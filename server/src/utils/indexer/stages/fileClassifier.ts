@@ -89,7 +89,7 @@ const GENERATED_DIRS = new Set([
   ".next",
   ".nuxt",
   "coverage",
-  "codetraxisAgent-dist",
+  "codeIntusAgent-dist",
 ]);
 
 const DEPENDENCY_DIRS = new Set(["node_modules", "vendor", "bower_components"]);

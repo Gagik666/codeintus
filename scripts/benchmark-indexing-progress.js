@@ -230,7 +230,7 @@ async function main() {
     }
 
     const outJson =
-      path.join(require("node:os").tmpdir(), "p9-benchmark-results.json");
+      path.join(process.env.CODEINTUS_ARTIFACT_DIR || require("node:os").tmpdir(), "p9-benchmark-results.json");
     fs.mkdirSync(path.dirname(outJson), { recursive: true });
     fs.writeFileSync(outJson, JSON.stringify({ generatedAt: new Date().toISOString(), results }, null, 2));
     console.log("Benchmark complete. Summary:");

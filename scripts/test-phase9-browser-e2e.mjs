@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CodeTraxis — Phase 9: Real Google Chrome (CDP) End-to-End Validation
+ * CodeIntus — Phase 9: Real Google Chrome (CDP) End-to-End Validation
  *
  * Launches real compiled Express backend (server/dist/index.js) serving real built React client
  * (client/dist) on a sample TypeScript + React repository, drives Chrome via CDP, validates
@@ -17,7 +17,8 @@ import { spawn } from "node:child_process";
 
 const CHROME_BIN = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const ARTIFACT_DIR =
-  fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-ui-"));
+  process.env.CODEINTUS_ARTIFACT_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-ui-"));
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const CANONICAL_STAGES = [

@@ -12,7 +12,7 @@ const {
   makeFileNodeId,
   makeProjectNodeId,
 } = require("../server/dist/utils/indexer");
-const { getFileByPath, getGraphNodeByEntity } = require("../server/dist/native/codetraxisCore");
+const { getFileByPath, getGraphNodeByEntity } = require("../server/dist/native/codeIntusCore");
 const { createGraphRoutes } = require("../server/dist/routes/graph.route");
 
 const TEST_CACHE_ROOT = path.resolve("node_modules/.cache/p10-api-tests");

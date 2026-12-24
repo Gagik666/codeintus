@@ -2,6 +2,10 @@ import { createSlice, createSelector, type PayloadAction } from "@reduxjs/toolki
 import {
   isReduxEventType,
   type DebugEvent,
+  type RuntimeEvent,
+  type RuntimeInfo,
+  type SeoSnapshot,
+  validSeoSnapshot,
   type DebugFilter,
   type DebugState,
   type AgentStatus,
@@ -26,11 +30,18 @@ const initialState: DebugState = {
   agentError: null,
   connectionStatus: "disconnected",
   events: [],
+  runtimes: [],
+  seoSnapshots: [],
   filter: "all",
   installedInFile: null,
   streamGap: null,
   disconnectReason: null,
 };
+
+function rememberSeo(state: DebugState, snapshot: SeoSnapshot) {
+  if (!validSeoSnapshot(snapshot)) return;
+  state.seoSnapshots = [snapshot, ...state.seoSnapshots.filter(s => s.streamId !== snapshot.streamId)].slice(0, 32);
+}
 
 const debugSlice = createSlice({
   name: "debug",
@@ -52,9 +63,29 @@ const debugSlice = createSlice({
     },
     setConnectionStatus(state, action: PayloadAction<ConnectionStatus>) {
       state.connectionStatus = action.payload;
+      if (action.payload !== "connected") {
+        state.runtimes = [];
+        state.seoSnapshots = [];
+        state.selectedStream = undefined;
+      }
     },
-    addEvent(state, action: PayloadAction<DebugEvent>) {
+    setRuntimes(state, action: PayloadAction<RuntimeInfo[]>) {
+      state.runtimes = action.payload;
+      state.seoSnapshots = state.seoSnapshots.filter(s =>
+        state.runtimes.some(r => !s.streamId || r.streamId === s.streamId));
+      if (!state.runtimes.some(r => r.streamId === state.selectedStream)) {
+        state.selectedStream = undefined;
+      }
+    },
+    selectStream(state, action: PayloadAction<string | undefined>) {
+      state.selectedStream = action.payload;
+    },
+    addEvent(state, action: PayloadAction<RuntimeEvent>) {
       const incoming = action.payload;
+      if (incoming?.type === "seo") {
+        rememberSeo(state, incoming);
+        return;
+      }
       if (!isSupportedRuntimeEvent(incoming)) return;
       const existingIdx = state.events.findIndex((e) => e.id === incoming.id);
       if (existingIdx !== -1) {
@@ -68,7 +99,7 @@ const debugSlice = createSlice({
         }
       }
     },
-    addEventsBatch(state, action: PayloadAction<DebugEvent[]>) {
+    addEventsBatch(state, action: PayloadAction<RuntimeEvent[]>) {
       const batch = action.payload;
       if (!Array.isArray(batch) || batch.length === 0) return;
 
@@ -83,6 +114,10 @@ const debugSlice = createSlice({
 
       for (let i = 0; i < batch.length; i++) {
         const incoming = batch[i];
+        if (incoming?.type === "seo") {
+          rememberSeo(state, incoming);
+          continue;
+        }
         // Ignore unimplemented redux.* events before capacity accounting
         if (!isSupportedRuntimeEvent(incoming)) continue;
 
@@ -152,6 +187,8 @@ export const {
   setAgentError,
   setInstalledInFile,
   setConnectionStatus,
+  setRuntimes,
+  selectStream,
   addEvent,
   addEventsBatch,
   clearEvents,
@@ -172,10 +209,17 @@ export const selectInstalledFile    = (s: RootState) => s.debugReducer.installed
 export const selectStreamGap        = (s: RootState) => s.debugReducer.streamGap;
 export const selectDisconnectReason = (s: RootState) => s.debugReducer.disconnectReason;
 
-export const selectFilteredEvents = createSelector(
+const selectStreamEvents = createSelector(
   selectAllEvents,
+  (s: RootState) => s.debugReducer.selectedStream,
+  (events, id) => id ? events.filter(e => "streamId" in e && e.streamId === id) : events,
+);
+
+export const selectFilteredEvents = createSelector(
+  selectStreamEvents,
   selectFilter,
   (events, filter) => {
+    if (filter === "seo") return [];
     if (filter === "console") return events.filter((e: DebugEvent) => e.type === "console");
     if (filter === "network") return events.filter((e: DebugEvent) => e.type === "network");
     if (events.every((e: DebugEvent) => !isReduxEventType(e.type))) return events;
@@ -190,7 +234,7 @@ export interface FilterCounts {
 }
 
 export const selectFilterCounts = createSelector(
-  selectAllEvents,
+  selectStreamEvents,
   (events): FilterCounts => {
     let consoleCount = 0;
     let networkCount = 0;
@@ -208,7 +252,7 @@ export const selectFilterCounts = createSelector(
 );
 
 export const selectAvailableNetworkMethods = createSelector(
-  selectAllEvents,
+  selectStreamEvents,
   (events): string[] => {
     const methods = new Set<string>();
     for (let i = 0; i < events.length; i++) {

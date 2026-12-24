@@ -1,5 +1,5 @@
 import express, { type Request, type Response, type Router } from "express";
-import type { GraphEdgeType, GraphNodeType } from "../native/codetraxisCore";
+import type { GraphEdgeType, GraphNodeType } from "../native/codeIntusCore";
 import type { ProjectLifecycleController } from "../utils/indexer/projectLifecycle";
 import {
   GraphHttpError,

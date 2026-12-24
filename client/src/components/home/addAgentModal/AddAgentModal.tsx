@@ -131,7 +131,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
       }
     }
 
-    // 2. CodeTraxis AI Agent Skills (independent step)
+    // 2. CodeIntus AI Agent Skills (independent step)
     if (selectedSkills.length > 0) {
       try {
         const skRes = await agentApi.installSkills(selectedSkills, forceSkillOverwrite, enableLocalNavigation,
@@ -141,7 +141,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
         if (!skRes.success) {
           if (skRes.requiresConfirmation) {
             setSkillConflictError(
-              skRes.error ?? "User-modified files detected in CodeTraxis Skill directory."
+              skRes.error ?? "User-modified files detected in CodeIntus Skill directory."
             );
           } else {
             errors.push(skRes.error ?? "Skill installation failed.");
@@ -182,8 +182,8 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
           client: c,
           relativeDirectory:
             c === "codex" || c === "antigravity"
-              ? ".agents/skills/codetraxis"
-              : `.${c}/skills/codetraxis`,
+              ? ".agents/skills/codeintus"
+              : `.${c}/skills/codeintus`,
           directory: "",
           parentDetected: false,
           installed: false,
@@ -208,7 +208,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
             </svg>
           </div>
           <div>
-            <div className={styles.title}>Add CodeTraxis Integrations</div>
+            <div className={styles.title}>Add CodeIntus Integrations</div>
             <div className={styles.subtitle}>Runtime Debug Agent &amp; Portable AI Agent Skills</div>
           </div>
         </div>
@@ -237,7 +237,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
             </ul>
             <div className={styles.note}>
               <span>
-                Injects <code className={styles.noteCode}>import "./codetraxisAgent"</code> into your app entry file.
+                Injects <code className={styles.noteCode}>import "./codeIntusAgent"</code> into your app entry file.
               </span>
             </div>
           </div>
@@ -246,7 +246,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
           <div className={styles.componentCard}>
             <div className={styles.componentHeader}>
               <span style={{ fontSize: 12.5, fontWeight: 600, color: "#e2e4ea" }}>
-                CodeTraxis AI Agent Skill
+                CodeIntus AI Agent Skill
               </span>
               <span className={styles.badgeHint}>
                 {loadingInfo
@@ -294,7 +294,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
                  mcp?.state === "conflict" ? "MCP configuration conflict. Existing entry preserved." :
                  mcp?.state === "reconnect" ? "MCP configured. Reconnect to authorize this server instance." :
                  mcp?.configured ? (mcp.probeVerified === false ? "MCP configured; connection check failed." :
-                  mcp.probeVerified ? "MCP configured. Local check passed. Reload MCP in Antigravity and invoke codetraxis_status." :
+                  mcp.probeVerified ? "MCP configured. Local check passed. Reload MCP in Antigravity and invoke codeintus_status." :
                   "MCP configured. Awaiting connection check.") :
                  "MCP unavailable."}
                 {localNavigationEnabled && " Read-only REST fallback active."}
@@ -351,7 +351,7 @@ export const AddAgentModal = ({ onClose, onInstalled, onSkillsChanged }: IAddAge
 
         {skillResult?.installed && (
           <div className={styles.successBox} data-testid="add-agent-skill-result">
-            <strong>Installed CodeTraxis Skill cleanly:</strong>
+            <strong>Installed CodeIntus Skill cleanly:</strong>
             {skillResult.installed.map((item) => (
               <div key={item.client}>
                 • <strong>{CLIENT_LABELS[item.client]}</strong>: {item.verification?.discoverable ? "Skill files verified" : "Installed"} ({item.writtenFiles.length} files)

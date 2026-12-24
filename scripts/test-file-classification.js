@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.4: File Classification Stage Verification Suite
+ * CodeIntus — Phase 5.4: File Classification Stage Verification Suite
  *
  * Tests:
  *  - Pure deterministic multi-dimensional classifier & rule precedence
@@ -15,7 +15,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   createProjectDiscoveryStage,
@@ -89,7 +89,7 @@ function testPureClassifier() {
 }
 
 async function runTests() {
-  console.log("=== CodeTraxis Phase 5.4 File Classification Verification Suite ===\n");
+  console.log("=== CodeIntus Phase 5.4 File Classification Verification Suite ===\n");
   assert.equal(core.isCoreAvailable(), true, "Rust core required");
 
   testPureClassifier();

@@ -9,7 +9,7 @@ const { ProjectLifecycleController } = require("../server/dist/utils/indexer/pro
 const { ProjectQueryService } = require("../server/dist/skills/projectQueryService");
 const { ApproxCharTokenCounter } = require("../server/dist/utils/indexer/knowledge/tokenizer");
 const { explorationDepth, neighborhoodSteps } = require("../server/dist/utils/indexer/knowledge/workflowGraph");
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 async function main() {
   const { EvidencePages } = require("../server/dist/skills/evidencePages");
@@ -40,7 +40,7 @@ async function main() {
   }, "incoming");
   assert.deepEqual(incoming.map(step => [step.peer.nodeId, step.depth]), [["b",1],["a",2]]);
 
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-verified-nav-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-verified-nav-"));
   const project = path.join(tmp, "app"), dataDir = path.join(tmp, "index");
   fs.mkdirSync(project);
   const files = {

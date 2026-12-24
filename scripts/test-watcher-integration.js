@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Watcher Integration, Deduplication & Verification Suite
+ * CodeIntus — Watcher Integration, Deduplication & Verification Suite
  *
  * Exhaustively tests the native notify watcher implementation, event normalization,
  * .gitignore integration, dynamic reloading, event deduplication / coalescing,
@@ -15,7 +15,7 @@ const http = require("node:http");
 const WebSocket = require("ws");
 
 const rootDir = path.resolve(__dirname, "..");
-const core = require(path.join(rootDir, "server/dist/native/codetraxisCore.js"));
+const core = require(path.join(rootDir, "server/dist/native/codeIntusCore.js"));
 const watcherService = require(path.join(rootDir, "server/dist/utils/watcher/watcherService.js"));
 const { EventCoalescer } = require(path.join(rootDir, "server/dist/utils/watcher/eventCoalescer.js"));
 const { WatcherLogger } = require(path.join(rootDir, "server/dist/utils/watcher/watcherLogger.js"));
@@ -24,7 +24,7 @@ const { installAgent, removeAgent } = require(path.join(rootDir, "server/dist/ut
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let testDirIndex = 0;
-function createTempDir(prefix = "codetraxis-watch-test") {
+function createTempDir(prefix = "codeintus-watch-test") {
   const dir = path.join(os.tmpdir(), `${prefix}-${Date.now()}-${testDirIndex++}`);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
@@ -70,7 +70,7 @@ async function runTest(name, fn) {
 }
 
 async function main() {
-  console.log(`\n${c.bold}${c.cyan}=== CodeTraxis Watcher Integration & Verification Suite ===${c.reset}\n`);
+  console.log(`\n${c.bold}${c.cyan}=== CodeIntus Watcher Integration & Verification Suite ===${c.reset}\n`);
 
   // Ensure Rust Core is loaded
   if (!core.isCoreAvailable()) {
@@ -546,8 +546,8 @@ async function main() {
     }
   });
 
-  // S10: CodeTraxis Agent installation does not create excessive terminal logs
-  await runTest("S10: CodeTraxis Agent installation does not create excessive terminal logs", async () => {
+  // S10: CodeIntus Agent installation does not create excessive terminal logs
+  await runTest("S10: CodeIntus Agent installation does not create excessive terminal logs", async () => {
     const dir = createTempDir("s10-agent-quiet");
     fs.writeFileSync(
       path.join(dir, "package.json"),

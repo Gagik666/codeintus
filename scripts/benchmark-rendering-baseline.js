@@ -1,5 +1,5 @@
 /**
- * CodeTraxis — Phase 4.4 Debug Panel Rendering Benchmark Suite
+ * CodeIntus — Phase 4.4 Debug Panel Rendering Benchmark Suite
  *
  * Measures React Profiler render durations, component render counts,
  * mounted DOM node counts, filtering durations, and filter-count calculation
@@ -168,7 +168,7 @@ async function buildModules() {
 
 async function runBenchmarkSuite() {
   console.log("================================================================================");
-  console.log("     CODETRAXIS — PHASE 4.4 DEBUG PANEL RENDERING BENCHMARK SUITE");
+  console.log("     CODEINTUS — PHASE 4.4 DEBUG PANEL RENDERING BENCHMARK SUITE");
   console.log("================================================================================\n");
 
   const { DebugPanel, debugReducer, sliceActions, filterUtils } = await buildModules();

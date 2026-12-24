@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const {createTaskPlan,TASK_PLANNER_VERSION}=require("../server/dist/utils/indexer/knowledge/taskPlanner");
-const {ProjectLifecycleController}=require("../server/dist/utils/indexer/projectLifecycle");const core=require("../server/dist/native/codetraxisCore");
+const {ProjectLifecycleController}=require("../server/dist/utils/indexer/projectLifecycle");const core=require("../server/dist/native/codeIntusCore");
 const {contextPackRequiredStages}=require("../server/dist/skills/projectQueryService");
 const {ContextRequestSchema}=require("../server/dist/skills/skillTypes");
 const planInput={query:"Проверь ΔValue — без изменения регистра!",structured:{targets:[{kind:"symbol",value:"ΔValue"},{kind:"symbol",value:"ΔValue"},{kind:"literal",value:"Exact, Unicode 😀"}],facets:["definition","direct_callers","runtime_evidence","trigger_conditions"],excludeFacets:["runtime_evidence"],includePaths:["src"],excludePaths:["generated"]},focusSymbols:["ΔValue"]};
@@ -11,7 +11,7 @@ const endpoint=createTaskPlan({query:"Inspect GET /Api/Δ/Version/?Q=One"});asse
 assert(!contextPackRequiredStages({pipelineStatus:{stages:{}}}).includes("literal-index"));assert(contextPackRequiredStages({pipelineStatus:{stages:{"literal-index":{status:"completed"}}}}).includes("literal-index"));
 assert.equal(ContextRequestSchema.parse({query:"q",task:{targets:[{kind:"literal",value:"Case:Δ"}],facets:["definition"]}}).task.targets[0].value,"Case:Δ");
 
-const root=fs.mkdtempSync(path.join(os.tmpdir(),"codetraxis-task-plan-")),project=path.join(root,"project"),dataDir=path.join(root,"data");fs.mkdirSync(path.join(project,"src"),{recursive:true});fs.mkdirSync(path.join(project,"generated"),{recursive:true});
+const root=fs.mkdtempSync(path.join(os.tmpdir(),"codeintus-task-plan-")),project=path.join(root,"project"),dataDir=path.join(root,"data");fs.mkdirSync(path.join(project,"src"),{recursive:true});fs.mkdirSync(path.join(project,"generated"),{recursive:true});
 fs.writeFileSync(path.join(project,"src","core.ts"),`export const route = "/api/task/exact/";\nexport function computeValue(v:number){ return v+1; }\n`);fs.writeFileSync(path.join(project,"src","caller.ts"),`import {computeValue} from "./core"; export function run(){ return computeValue(1); }\n`);fs.writeFileSync(path.join(project,"generated","noise.ts"),`export const computeValueGenerated = 1;\n`);
 (async()=>{const controller=new ProjectLifecycleController({dataDir});try{const handle=await controller.openProject(project,undefined,{dataDir});await handle.startupPromise;await controller.pipelineManager.waitForProjectIdle(handle.canonicalRoot);const svc=controller.getKnowledgeService(handle.canonicalRoot);
 const definition=await svc.buildProjectContext("opaque user wording",{task:{targets:[{kind:"symbol",value:"computeValue"}],facets:["definition"],excludePaths:["generated"]},maxTokens:2500});assert.deepEqual(definition.taskPlan.lanes.map(x=>x.lane),["focus_anchors","knowledge"]);assert.equal(definition.taskPlanExecution.totalCalls,2);assert(!definition.units.some(x=>x.relativePath?.startsWith("generated/")));

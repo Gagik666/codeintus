@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CodeTraxis — Phase 10: Real Google Chrome (CDP) End-to-End Validation
+ * CodeIntus — Phase 10: Real Google Chrome (CDP) End-to-End Validation
  *
  * Exercises DebugPanel -> Graph tab against real compiled server/dist + client/dist
  * on a realistic TypeScript + React project (components, hooks, utils, packages, unresolved import).
@@ -15,7 +15,8 @@ import { spawn } from "node:child_process";
 
 const CHROME_BIN = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const ARTIFACT_DIR =
-  fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-ui-"));
+  process.env.CODEINTUS_ARTIFACT_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-ui-"));
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function getFreePort() {
@@ -377,7 +378,7 @@ try {
       body: JSON.stringify({ relativePath: 'src/App.tsx' }),
     });
     const sessionRes = await fetch('/api/editor/session', {
-      headers: { 'X-CodeTraxis-Client': 'web-ui' },
+      headers: { 'X-CodeIntus-Client': 'web-ui' },
     });
     const sessionJson = await sessionRes.json();
     const badRes = await fetch('/api/editor/open', {
@@ -415,14 +416,14 @@ try {
 
   // Direct Node HTTP security & CORS boundary checks against live running server
   const sessionNoOrigin = await fetch(`http://127.0.0.1:${serverPort}/api/editor/session`, {
-    headers: { "X-CodeTraxis-Client": "web-ui" },
+    headers: { "X-CodeIntus-Client": "web-ui" },
   });
   assert.equal(sessionNoOrigin.status, 403, "Session bootstrap without Origin must return 403");
 
   const sessionArbitraryPort = await fetch(`http://127.0.0.1:${serverPort}/api/editor/session`, {
     headers: {
       Origin: "http://localhost:9999",
-      "X-CodeTraxis-Client": "web-ui",
+      "X-CodeIntus-Client": "web-ui",
     },
   });
   assert.equal(sessionArbitraryPort.status, 403, "Arbitrary localhost port must return 403");
@@ -435,7 +436,7 @@ try {
   const sessionWrongScheme = await fetch(`http://127.0.0.1:${serverPort}/api/editor/session`, {
     headers: {
       Origin: `https://127.0.0.1:${serverPort}`,
-      "X-CodeTraxis-Client": "web-ui",
+      "X-CodeIntus-Client": "web-ui",
     },
   });
   assert.equal(sessionWrongScheme.status, 403, "HTTPS vs HTTP origin mismatch must return 403");
@@ -443,7 +444,7 @@ try {
   const sessionDevOriginInProd = await fetch(`http://127.0.0.1:${serverPort}/api/editor/session`, {
     headers: {
       Origin: "http://localhost:5173",
-      "X-CodeTraxis-Client": "web-ui",
+      "X-CodeIntus-Client": "web-ui",
     },
   });
   assert.equal(sessionDevOriginInProd.status, 403, "Vite dev origin must be rejected in production mode");
@@ -451,7 +452,7 @@ try {
   const sessionBootstrap = await fetch(`http://127.0.0.1:${serverPort}/api/editor/session`, {
     headers: {
       Origin: `http://127.0.0.1:${serverPort}`,
-      "X-CodeTraxis-Client": "web-ui",
+      "X-CodeIntus-Client": "web-ui",
     },
   });
   assert.equal(sessionBootstrap.status, 200);

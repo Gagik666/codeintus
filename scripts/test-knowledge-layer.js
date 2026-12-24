@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   ProjectLifecycleController,
   KNOWLEDGE_INDEX_STAGE_ID,
@@ -21,7 +21,7 @@ const {
 } = require("../server/dist/utils/indexer");
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-p7-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-p7-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -865,14 +865,14 @@ export async function handlePayClick(amount: number) {
     const svc = controller.getKnowledgeService(projectRoot);
 
     // 1. Default flags OFF -> graphEvidence omitted cleanly
-    delete process.env.CODETRAXIS_EXP_TWO_LAYER_GRAPH;
-    delete process.env.CODETRAXIS_EXP_HUB_POLICY;
+    delete process.env.CODEINTUS_EXP_TWO_LAYER_GRAPH;
+    delete process.env.CODEINTUS_EXP_HUB_POLICY;
     const defPack = await svc.buildProjectContext("processInvoicePayment", { maxTokens: 2000 });
     assert.equal(defPack.graphEvidence, undefined);
 
     // 2. Two-Layer ON + tight budget protects sole primary implementation excerpt and obeys strict maxTokens
-    process.env.CODETRAXIS_EXP_TWO_LAYER_GRAPH = "1";
-    process.env.CODETRAXIS_EXP_HUB_POLICY = "1";
+    process.env.CODEINTUS_EXP_TWO_LAYER_GRAPH = "1";
+    process.env.CODEINTUS_EXP_HUB_POLICY = "1";
     svc.clearCaches();
     const tightPack = await svc.buildProjectContext("processInvoicePayment", { maxTokens: 650 });
     assert.ok(tightPack.excerpts.some((e) => e.text.includes("processInvoicePayment")));
@@ -892,8 +892,8 @@ export async function handlePayClick(amount: number) {
       defPack.relevantFiles.map((f) => f.relativePath)
     );
   } finally {
-    delete process.env.CODETRAXIS_EXP_TWO_LAYER_GRAPH;
-    delete process.env.CODETRAXIS_EXP_HUB_POLICY;
+    delete process.env.CODEINTUS_EXP_TWO_LAYER_GRAPH;
+    delete process.env.CODEINTUS_EXP_HUB_POLICY;
     await controller.shutdown();
     rmSafe(tmp);
   }

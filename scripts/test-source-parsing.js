@@ -7,7 +7,7 @@ const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   ProjectLifecycleController,
@@ -23,7 +23,7 @@ const {
 } = require("../server/dist/utils/indexer");
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-p55-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-p55-${label}-`));
 }
 
 function rmSafe(dir) {

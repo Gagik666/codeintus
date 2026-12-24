@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Rust Core Build Script
+ * CodeIntus — Rust Core Build Script
  *
  * Compiles the Rust native addon using cargo and places the platform binary
- * at native/codetraxis-core/codetraxis_core.node and server/dist/native/codetraxis_core.node.
+ * at native/codeintus-core/codeintus_core.node and server/dist/native/codeintus_core.node.
  *
  * Avoids unnecessary recompilation when the compiled binary is already up to date.
  */
@@ -14,11 +14,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const rootDir = path.resolve(__dirname, "..");
-const coreDir = path.join(rootDir, "native/codetraxis-core");
+const coreDir = path.join(rootDir, "native/codeintus-core");
 const targetReleaseDir = path.join(coreDir, "target/release");
-const primaryDstPath = path.join(coreDir, "codetraxis_core.node");
+const primaryDstPath = path.join(coreDir, "codeintus_core.node");
 const serverDistNativeDir = path.join(rootDir, "server/dist/native");
-const serverDistDstPath = path.join(serverDistNativeDir, "codetraxis_core.node");
+const serverDistDstPath = path.join(serverDistNativeDir, "codeintus_core.node");
 
 const forceRebuild = process.argv.includes("--force");
 
@@ -102,7 +102,7 @@ function syncServerDistBinary() {
 
 function buildCore() {
   if (!forceRebuild && isCoreUpToDate(primaryDstPath, coreDir)) {
-    console.log("Rust Core is up to date (codetraxis_core.node). Skipping compilation.");
+    console.log("Rust Core is up to date (codeintus_core.node). Skipping compilation.");
     syncServerDistBinary();
     return;
   }
@@ -113,7 +113,15 @@ function buildCore() {
     execSync("cargo build --release", {
       cwd: coreDir,
       stdio: "inherit",
-      env: process.env,
+      // Keep local Cargo and checkout paths out of panic locations in the shipped addon.
+      env: {
+        ...process.env,
+        CARGO_ENCODED_RUSTFLAGS: [
+          process.env.CARGO_ENCODED_RUSTFLAGS ?? process.env.RUSTFLAGS?.trim().split(/\s+/).join("\x1f"),
+          `--remap-path-prefix=${process.env.CARGO_HOME || path.join(require("node:os").homedir(), ".cargo")}=cargo`,
+          `--remap-path-prefix=${rootDir}=codeintus`,
+        ].filter(Boolean).join("\x1f"),
+      },
     });
   } catch (err) {
     console.error("Failed to compile Rust core:", err.message);
@@ -123,11 +131,11 @@ function buildCore() {
   const platform = process.platform;
   let libFileName;
   if (platform === "darwin") {
-    libFileName = "libcodetraxis_core.dylib";
+    libFileName = "libcodeintus_core.dylib";
   } else if (platform === "win32") {
-    libFileName = "codetraxis_core.dll";
+    libFileName = "codeintus_core.dll";
   } else {
-    libFileName = "libcodetraxis_core.so";
+    libFileName = "libcodeintus_core.so";
   }
 
   const srcPath = path.join(targetReleaseDir, libFileName);

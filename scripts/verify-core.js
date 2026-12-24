@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Production Build Rust Core Verifier
+ * CodeIntus — Production Build Rust Core Verifier
  *
  * Enforces that Rust Core is properly compiled and loadable by the built server.
  * Silently accepting JavaScript fallback is strictly disallowed for production builds.
@@ -11,7 +11,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 
 const rootDir = path.resolve(__dirname, "..");
-const serverDistEntry = path.join(rootDir, "server/dist/native/codetraxisCore.js");
+const serverDistEntry = path.join(rootDir, "server/dist/native/codeIntusCore.js");
 const { syncServerDistBinary, serverDistDstPath } = require("./build-core");
 
 console.log("Verifying Rust Core native addon for production build...");
@@ -41,7 +41,7 @@ try {
   }
 
   const info = core.getCoreInfo();
-  if (!info || info.name !== "codetraxis-core" || info.engine !== "rust") {
+  if (!info || info.name !== "codeintus-core" || info.engine !== "rust") {
     console.error(`\x1b[31mFATAL: getCoreInfo() returned unexpected metadata:\x1b[0m`, info);
     process.exit(1);
   }

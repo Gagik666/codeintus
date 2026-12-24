@@ -148,7 +148,7 @@ import {
   type SymbolPageOptions,
   type SymbolSearchOptions,
   getStorageStats,
-} from "../../native/codetraxisCore";
+} from "../../native/codeIntusCore";
 import type { ResourceLimiter } from "./resourceLimiter";
 import type { StageStorageFacade } from "./stageTypes";
 

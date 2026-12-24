@@ -1,7 +1,7 @@
 // ─── Event types ─────────────────────────────────────────────────────────────
 
-export type ConsoleLevel = "log" | "info" | "warn" | "error";
-export type NetworkTransport = "fetch" | "xhr" | "axios";
+export type ConsoleLevel = "debug" | "log" | "info" | "warn" | "error";
+export type NetworkTransport = "fetch" | "xhr" | "axios" | "websocket" | "undici" | "http" | "https";
 export type NetworkStatus = "pending" | "success" | "error";
 export interface NetworkSourceLocation {
   projectId: string;
@@ -17,14 +17,23 @@ export type ReduxEventType =
   | "redux.snapshot";
 
 export interface ConsoleEvent {
+  streamId?: string;
   id: string;
   type: "console";
   level: ConsoleLevel;
+  runtime?: "client" | "server";
   args: unknown[];
   timestamp: number;
 }
 
 export interface NetworkEvent {
+  streamId?: string;
+  proxied?: boolean;
+  proxyError?: string;
+  cors?: "confirmed" | "suspected";
+  transportState?: "pending" | "success" | "error" | "aborted";
+  error?: { name?: string; message?: string } | string;
+  runtime?: "client" | "server";
   id: string;
   type: "network";
   transport: NetworkTransport;
@@ -78,6 +87,22 @@ export interface ErrorEvent {
 }
 
 export type DebugEvent = ConsoleEvent | NetworkEvent | ReduxEvent;
+export interface SeoSnapshot {
+  streamId?: string;
+  routeRevision?: number;
+  facts?: Record<string,number>;
+  type: "seo";
+  id: string;
+  timestamp: number;
+  limited: boolean;
+  rows: { section: string; key: string; value: string; issue: string }[];
+}
+export type RuntimeEvent = DebugEvent | SeoSnapshot;
+
+export function validSeoSnapshot(event: SeoSnapshot) {
+  return typeof event.id === "string" && Number.isFinite(event.timestamp) && Array.isArray(event.rows) &&
+    event.rows.length <= 100 && event.rows.every(row => row && [row.section,row.key,row.value,row.issue].every(v => typeof v === "string"));
+}
 
 export function isReduxEvent(event: DebugEvent): event is ReduxEvent {
   return isReduxEventType(event.type);
@@ -93,7 +118,7 @@ export function isReduxEventType(eventType: unknown): eventType is ReduxEventTyp
 
 // ─── Filter ──────────────────────────────────────────────────────────────────
 
-export type DebugFilter = "all" | "console" | "network";
+export type DebugFilter = "all" | "console" | "network" | "seo";
 
 // ─── Agent state ─────────────────────────────────────────────────────────────
 
@@ -123,7 +148,19 @@ export interface StreamGapSummary {
 
 // ─── Slice state ─────────────────────────────────────────────────────────────
 
+export interface RuntimeInfo {
+  platform: "Web" | "React Native" | "Node.js" | "Next.js client" | "Next.js server" | "Unknown";
+  streamId?: string;
+  os?: string;
+  device?: string;
+  browser?: string;
+  engine?: string;
+}
+
 export interface DebugState {
+  runtimes: RuntimeInfo[];
+  selectedStream?: string;
+  seoSnapshots: SeoSnapshot[];
   agentStatus: AgentStatus;
   agentError: string | null;
   connectionStatus: ConnectionStatus;

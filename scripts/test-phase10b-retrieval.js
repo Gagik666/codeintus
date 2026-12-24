@@ -8,7 +8,7 @@ const path = require("node:path");
 
 const { createTaskPlan } = require("../server/dist/utils/indexer/knowledge/taskPlanner");
 const { ProjectLifecycleController } = require("../server/dist/utils/indexer/projectLifecycle");
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 async function main() {
   // 1. Unit tests for deterministic task decomposition
@@ -46,7 +46,7 @@ async function main() {
   assert(nl401Plan.decomposition.literals.includes("401"), "401 should be preserved in literal lane for HTTP/error context");
 
   // 2. End-to-end isolated fixture: multi-stage workflow vs noisy generic/numeric distractors
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase10b-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase10b-"));
   const project = path.join(root, "project");
   const dataDir = path.join(root, "data");
   fs.mkdirSync(path.join(project, "src", "screens"), { recursive: true });
@@ -54,7 +54,7 @@ async function main() {
   fs.mkdirSync(path.join(project, "src", "store"), { recursive: true });
   fs.mkdirSync(path.join(project, "src", "noise"), { recursive: true });
 
-  // Target workflow chain (independent sample domain: invoice approval + session auth)
+  // Target workflow chain (independent domain: invoice approval + session auth)
   fs.writeFileSync(
     path.join(project, "src", "screens", "SignInForm.tsx"),
     `import { submitSignIn } from "../services/authClient";

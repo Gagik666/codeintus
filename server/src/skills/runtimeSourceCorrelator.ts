@@ -181,8 +181,8 @@ function isInternalOrExternalFrame(rawLocation: string, rawSymbolName?: string):
     lower === "native" ||
     lower === "<anonymous>" ||
     lower === "[native code]" ||
-    lower.includes("codetraxisagent/") ||
-    lower.includes("codetraxisagent\\") ||
+    lower.includes("codeintusagent/") ||
+    lower.includes("codeintusagent\\") ||
     lower.includes("__tv_") ||
     lower.includes("node_modules/") ||
     lower.includes("node_modules\\") ||
@@ -518,7 +518,7 @@ function attachMetroHbcContext(entry: CachedSourceMapEntry, projectRoot: string)
   }
   const rootsToTry = [
     projectRoot,
-    process.env.CODETRAXIS_METRO_PACKAGE_ROOT,
+    process.env.CODEINTUS_METRO_PACKAGE_ROOT,
   ].filter((r): r is string => Boolean(r && r.trim()));
 
   for (const root of rootsToTry) {
@@ -642,7 +642,7 @@ function loadRegisteredHermesArtifacts(
   explicit?: HermesReleaseArtifact[]
 ): HermesReleaseArtifact[] {
   if (Array.isArray(explicit) && explicit.length > 0) return explicit;
-  const manifestCandidate = path.join(realRoot, ".codetraxis", "hermes-artifacts.json");
+  const manifestCandidate = path.join(realRoot, ".codeintus", "hermes-artifacts.json");
   const realManifest = safeRealpath(manifestCandidate);
   if (!realManifest || !isInsideRealRoot(realManifest, realRoot)) return [];
   try {
@@ -1215,8 +1215,8 @@ export async function correlateRuntimeStackToWorkspaceAsync(
   const metroDevFrames = frames.filter((f) => f.frameFamily === "metro_dev");
 
   if (metroDevFrames.length > 0) {
-    const envPort = process.env.CODETRAXIS_METRO_PORT
-      ? Number(process.env.CODETRAXIS_METRO_PORT)
+    const envPort = process.env.CODEINTUS_METRO_PORT
+      ? Number(process.env.CODEINTUS_METRO_PORT)
       : undefined;
     const candidatePort = metroPort ?? envPort ?? metroDevFrames[0]!.portHint ?? 8081;
     if (

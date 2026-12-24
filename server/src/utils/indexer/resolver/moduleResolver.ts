@@ -7,7 +7,7 @@ import type {
   StoredFileRecord,
   StoredModuleExportRecord,
   StoredModuleImportRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import type { StageStorageFacade } from "../stageTypes";
 import type {
   PackageManifestInfo,

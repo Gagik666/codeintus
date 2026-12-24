@@ -8,7 +8,7 @@ export interface UiOriginPolicyOptions {
   explicitOrigins?: string[];
   /** Explicit dev origins (included only when isDevelopment is true). */
   devOrigins?: string[];
-  /** Read explicit origins from env (default: process.env.CODETRAXIS_UI_ORIGINS / CODETRAXIS_DEV_ORIGINS). */
+  /** Read explicit origins from env (default: process.env.CODEINTUS_UI_ORIGINS / CODEINTUS_DEV_ORIGINS). */
   env?: NodeJS.ProcessEnv;
 }
 
@@ -88,7 +88,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
   const isDevelopment =
     options.isDevelopment ?? env.NODE_ENV?.trim().toLowerCase() === "development";
 
-  const envExplicit = parseOriginList(env.CODETRAXIS_UI_ORIGINS);
+  const envExplicit = parseOriginList(env.CODEINTUS_UI_ORIGINS);
   const optionExplicit = (options.explicitOrigins ?? [])
     .map(normalizeExactHttpOrigin)
     .filter((x): x is string => x !== null);
@@ -100,7 +100,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
         ? envExplicit
         : [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
 
-  const envDevOrigins = parseOriginList(env.CODETRAXIS_DEV_ORIGINS);
+  const envDevOrigins = parseOriginList(env.CODEINTUS_DEV_ORIGINS);
   const optionDevOrigins = (options.devOrigins ?? [])
     .map(normalizeExactHttpOrigin)
     .filter((x): x is string => x !== null);
@@ -139,7 +139,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
     if (!isAllowedOrigin(origin)) {
       return {
         allowed: false,
-        reason: `Origin '${origin}' is not in the explicit CodeTraxis UI allowlist.`,
+        reason: `Origin '${origin}' is not in the explicit CodeIntus UI allowlist.`,
       };
     }
     return { allowed: true };
@@ -150,7 +150,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
   ): { allowed: boolean; reason?: string } => {
     const hostHeader = typeof req.headers.host === "string" ? req.headers.host : undefined;
     if (!isAllowedLoopbackHost(hostHeader)) {
-      return { allowed: false, reason: "Forbidden Host header for CodeTraxis session bootstrap." };
+      return { allowed: false, reason: "Forbidden Host header for CodeIntus session bootstrap." };
     }
 
     const fetchSite =
@@ -160,7 +160,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
     if (fetchSite === "cross-site") {
       return {
         allowed: false,
-        reason: "Cross-site requests cannot bootstrap CodeTraxis session credentials.",
+        reason: "Cross-site requests cannot bootstrap CodeIntus session credentials.",
       };
     }
 
@@ -171,7 +171,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
     if (fetchMode && fetchMode !== "same-origin" && fetchMode !== "cors") {
       return {
         allowed: false,
-        reason: "Navigation or no-cors requests cannot retrieve CodeTraxis session credentials.",
+        reason: "Navigation or no-cors requests cannot retrieve CodeIntus session credentials.",
       };
     }
 
@@ -182,16 +182,16 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
     if (fetchDest && fetchDest !== "empty") {
       return {
         allowed: false,
-        reason: "Document or embed destinations cannot retrieve CodeTraxis session credentials.",
+        reason: "Document or embed destinations cannot retrieve CodeIntus session credentials.",
       };
     }
 
     const uiHeader =
-      typeof req.headers["x-codetraxis-client"] === "string"
-        ? req.headers["x-codetraxis-client"].trim().toLowerCase()
+      typeof req.headers["x-codeintus-client"] === "string"
+        ? req.headers["x-codeintus-client"].trim().toLowerCase()
         : "";
     if (uiHeader !== "web-ui") {
-      return { allowed: false, reason: "Missing required CodeTraxis UI request header." };
+      return { allowed: false, reason: "Missing required CodeIntus UI request header." };
     }
 
     const refererHeader = typeof req.headers.referer === "string" ? req.headers.referer : undefined;
@@ -204,7 +204,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
       if (!isAllowedOrigin(originHeader)) {
         return {
           allowed: false,
-          reason: "Forbidden Origin header for CodeTraxis session bootstrap.",
+          reason: "Forbidden Origin header for CodeIntus session bootstrap.",
         };
       }
       return { allowed: true };
@@ -230,7 +230,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
 
     return {
       allowed: false,
-      reason: "Origin header is required for CodeTraxis browser session bootstrap.",
+      reason: "Origin header is required for CodeIntus browser session bootstrap.",
     };
   };
 
@@ -239,17 +239,17 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
   ): { allowed: boolean; reason?: string } => {
     const hostHeader = typeof req.headers.host === "string" ? req.headers.host : undefined;
     if (!isAllowedLoopbackHost(hostHeader)) {
-      return { allowed: false, reason: "Forbidden Host header for local CodeTraxis editor API." };
+      return { allowed: false, reason: "Forbidden Host header for local CodeIntus editor API." };
     }
 
     const originHeader = typeof req.headers.origin === "string" ? req.headers.origin : undefined;
     if (originHeader !== undefined && !isAllowedOrigin(originHeader)) {
-      return { allowed: false, reason: "Forbidden Origin header for local CodeTraxis editor API." };
+      return { allowed: false, reason: "Forbidden Origin header for local CodeIntus editor API." };
     }
 
     const refererHeader = typeof req.headers.referer === "string" ? req.headers.referer : undefined;
     if (refererHeader && !isAllowedReferer(refererHeader)) {
-      return { allowed: false, reason: "Forbidden Referer header for local CodeTraxis editor API." };
+      return { allowed: false, reason: "Forbidden Referer header for local CodeIntus editor API." };
     }
 
     const fetchSite =
@@ -259,7 +259,7 @@ export function createUiOriginPolicy(options: UiOriginPolicyOptions = {}): UiOri
     if (fetchSite === "cross-site") {
       return {
         allowed: false,
-        reason: "Cross-site requests to local CodeTraxis editor API are not permitted.",
+        reason: "Cross-site requests to local CodeIntus editor API are not permitted.",
       };
     }
 

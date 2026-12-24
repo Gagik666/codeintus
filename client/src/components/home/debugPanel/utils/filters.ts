@@ -11,6 +11,7 @@ export const FILTERS: { key: DebugFilter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "network", label: "Network" },
   { key: "console", label: "Console" },
+  { key: "seo", label: "SEO Inspector" },
 ];
 
 export const NET_TABS: { key: NetTab; label: string }[] = [
@@ -24,6 +25,7 @@ export function applyFilter(
   events: DebugEvent[],
   filter: DebugFilter,
 ): DebugEvent[] {
+  if (filter === "seo") return [];
   if (filter === "console") return events.filter((e) => e.type === "console");
   if (filter === "network") return events.filter((e) => e.type === "network");
   return events.filter((e) => !isReduxEventType(e.type));

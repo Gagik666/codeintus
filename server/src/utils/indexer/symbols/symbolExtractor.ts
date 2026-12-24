@@ -6,7 +6,7 @@ import type {
   SymbolRecordInput,
   SymbolSemanticRole,
   SymbolVisibility,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import type {
   NormalizedAstDocument,
   NormalizedAstNode,

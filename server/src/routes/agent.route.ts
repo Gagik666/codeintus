@@ -50,6 +50,7 @@ function parseRequestedSkillClients(rawClients: unknown): SupportedSkillClient[]
 
 export function createAgentRoutes(options?: {
   projectId?: string;
+  onAgentRemoved?: () => void;
   runtimeDir?: string;
   lifecycle?: ProjectLifecycleController;
   localNavigation?: LocalNavigationAccess;
@@ -60,7 +61,7 @@ export function createAgentRoutes(options?: {
   const router = Router();
   const runtimeAgentProjectId =
     options?.projectId ??
-    (process.env.CODETRAXIS_PROJECT_ID || crypto.randomBytes(8).toString("hex"));
+    (process.env.CODEINTUS_PROJECT_ID || crypto.randomBytes(8).toString("hex"));
 
   router.use((req, res, next) => {
     if (req.method === "GET" || req.method === "HEAD" || !options?.securityConfig) return next();
@@ -102,8 +103,8 @@ export function createAgentRoutes(options?: {
   /**
    * GET /api/agent/integrations
    * Returns status of both independent components:
-   *   1. Runtime Debug Agent (codetraxisAgent/)
-   *   2. CodeTraxis AI Agent Skills (.agents/, .claude/, .cursor/, .kiro/)
+   *   1. Runtime Debug Agent (codeIntusAgent/)
+   *   2. CodeIntus AI Agent Skills (.agents/, .claude/, .cursor/, .kiro/)
    */
   router.get("/integrations", async (_req, res) => {
     const targetDir = process.env.WORKING_DIR || process.cwd();
@@ -112,7 +113,7 @@ export function createAgentRoutes(options?: {
     if (entryFile) {
       try {
         const source = await fs.readFile(entryFile, "utf-8");
-        runtimeInstalled = source.includes("./codetraxisAgent");
+        runtimeInstalled = source.includes("./codeIntusAgent");
       } catch {
         runtimeInstalled = false;
       }
@@ -138,7 +139,7 @@ export function createAgentRoutes(options?: {
 
   /**
    * POST /api/agent/skills/install
-   * Installs or safely updates CodeTraxis Agent Skills independently of Runtime Agent.
+   * Installs or safely updates CodeIntus Agent Skills independently of Runtime Agent.
    */
   router.post("/skills/install", async (req, res) => {
     const targetDir = process.env.WORKING_DIR || process.cwd();
@@ -172,7 +173,7 @@ export function createAgentRoutes(options?: {
           });
           return;
         }
-        if (inspection.exists && !inspection.isOwnedByCodeTraxis) {
+        if (inspection.exists && !inspection.isOwnedByCodeIntus) {
           conflicts.push({ client, files: inspection.conflictingFiles, customConflict: true });
         } else if (inspection.modifiedManagedFiles.length > 0) {
           conflicts.push({ client, files: inspection.modifiedManagedFiles, customConflict: false });
@@ -183,7 +184,7 @@ export function createAgentRoutes(options?: {
           success: false,
           requiresConfirmation: true,
           conflicts,
-          error: `User-modified or non-CodeTraxis files detected (${conflicts
+          error: `User-modified or non-CodeIntus files detected (${conflicts
             .map((c) => `${c.client}: ${c.files.join(", ")}`)
             .join("; ")}). Confirm overwrite to proceed.`,
         });
@@ -194,7 +195,7 @@ export function createAgentRoutes(options?: {
     try {
       const skillProjectId = resolveSkillProjectId(targetDir);
       if (!skillProjectId) {
-        res.status(409).json({ success: false, error: "Open this project in CodeTraxis before connecting an AI Agent." });
+        res.status(409).json({ success: false, error: "Open this project in CodeIntus before connecting an AI Agent." });
         return;
       }
       const enable = body.enableLocalNavigation === true;
@@ -248,14 +249,14 @@ export function createAgentRoutes(options?: {
     } catch (err) {
       res.json({
         success: false,
-        error: err instanceof Error ? err.message : "Failed to install CodeTraxis Agent Skill.",
+        error: err instanceof Error ? err.message : "Failed to install CodeIntus Agent Skill.",
       });
     }
   });
 
   /**
    * DELETE /api/agent/skills/uninstall
-   * Safely uninstalls only CodeTraxis-managed Skill files, preserving custom skills
+   * Safely uninstalls only CodeIntus-managed Skill files, preserving custom skills
    * and refusing silent deletion of user-modified files without explicit confirmation.
    */
   router.delete("/skills/uninstall", async (req, res) => {
@@ -275,17 +276,17 @@ export function createAgentRoutes(options?: {
       return;
     }
 
-    // Detect modified CodeTraxis-owned files only when removal would actually delete shared directory files
+    // Detect modified CodeIntus-owned files only when removal would actually delete shared directory files
     if (!force && !preserveModified) {
       const remainingByDir = new Map<string, Set<SupportedSkillClient>>();
       const modifiedByClient: Array<{ client: SupportedSkillClient; modifiedFiles: string[]; customFiles: string[] }> = [];
       for (const client of clients) {
         const dir = getClientSkillDir(targetDir, client);
         const inspection = inspectSkillDirectory(dir);
-        if (inspection.exists && !inspection.isOwnedByCodeTraxis) {
+        if (inspection.exists && !inspection.isOwnedByCodeIntus) {
           res.json({
             success: false,
-            error: `Refusing to remove '${dir}': directory is not owned by CodeTraxis.`,
+            error: `Refusing to remove '${dir}': directory is not owned by CodeIntus.`,
           });
           return;
         }
@@ -321,7 +322,7 @@ export function createAgentRoutes(options?: {
           success: false,
           requiresConfirmation: true,
           modifiedByClient,
-          error: `User-modified files detected in CodeTraxis Skill (${modifiedByClient
+          error: `User-modified files detected in CodeIntus Skill (${modifiedByClient
             .map((m) => `${m.client}: ${m.modifiedFiles.join(", ")}`)
             .join("; ")}). Choose to preserve or confirm removal.`,
         });
@@ -352,7 +353,7 @@ export function createAgentRoutes(options?: {
     } catch (err) {
       res.json({
         success: false,
-        error: err instanceof Error ? err.message : "Failed to uninstall CodeTraxis Agent Skill.",
+        error: err instanceof Error ? err.message : "Failed to uninstall CodeIntus Agent Skill.",
       });
     }
   });
@@ -409,7 +410,7 @@ export function createAgentRoutes(options?: {
 
     try {
       const source = await fs.readFile(entryFile, "utf-8");
-      const installed = source.includes("./codetraxisAgent");
+      const installed = source.includes("./codeIntusAgent");
       res.json({ installed, entryFile: installed ? entryFile : undefined });
     } catch {
       res.json({ installed: false });
@@ -418,13 +419,14 @@ export function createAgentRoutes(options?: {
 
   /**
    * DELETE /api/agent/uninstall
-   * Удаляет Runtime Debug Agent из target-проекта: убирает строку импорта и удаляет codetraxisAgent/.
+   * Удаляет Runtime Debug Agent из target-проекта: убирает строку импорта и удаляет codeIntusAgent/.
    */
   router.delete("/uninstall", async (_req, res) => {
     const targetDir = process.env.WORKING_DIR || process.cwd();
     beginAgentTransaction();
     try {
       const result = await removeAgent(targetDir);
+      if (result.success) options?.onAgentRemoved?.();
       res.json(result);
     } finally {
       endAgentTransaction();

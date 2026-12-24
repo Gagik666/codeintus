@@ -28,7 +28,7 @@ import {
   type GraphStatsResult,
   type GraphUnresolvedDependencyRecord,
   type GraphVerificationResult,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 
 export const PROJECT_GRAPH_HARD_MAX_DEPTH = 5;
 export const PROJECT_GRAPH_HARD_MAX_NODES = 1_000;

@@ -1,100 +1,86 @@
-# codetraxis
+<img src="https://raw.githubusercontent.com/Gagik666/codeintus/master/client/public/assets/codeintus.webp" alt="CodeIntus logo" width="96" height="96">
 
-> **Code Tracking Axis** — a central system for observing and analyzing application behavior.
->
-> *Code* — your source code. *Track* — real-time observation of what's happening. *Axis* — the central point around which all debugging revolves.
+# CodeIntus
 
-**A local DevTools alternative for any JavaScript project.**
+**CodeIntus — Understand your code from within.**
 
-Tired of jumping between DevTools tabs, losing console logs, and not seeing the full network flow?
+![Status: Beta](https://img.shields.io/badge/status-Beta-7950d6)
+![Tested on Node.js 24](https://img.shields.io/badge/tested%20on-Node.js%2024-21734a)
+[![MIT license](https://img.shields.io/badge/license-MIT-2563eb)](https://opensource.org/license/mit)
 
-`codetraxis` gives you a **file explorer**, **network inspector**, and **console timeline** — all in one browser UI, running completely on localhost.
+CodeIntus is a local JavaScript debugging dashboard for web, Next.js and React Native apps. See which requests ran in the browser and which ran on the server, then check the console for the error and stack trace behind a failed request.
 
-```bash
-npx codetraxis .
+> **CodeIntus is currently in Beta. Features are actively being tested and refined. Bugs and breaking changes may occur.**
+
+![Network Inspector showing example requests in the CodeIntus dashboard](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/network.png)
+
+## What you can inspect
+
+| Tool | What to look for |
+| --- | --- |
+| Network Inspector | Request status, duration, headers and captured bodies. Filter Next.js traffic by client or server. |
+| Console Inspector | Logs from `console.debug` through `console.error`, including error causes and stacks when available. |
+| SEO Inspector | Audit the rendered page for title, description, canonical URL and social metadata. |
+| Project explorer | Preview files and follow dependencies in the project graph. |
+
+## Install from source
+
+From the root of a CodeIntus checkout, use Node.js 24 with npm, TypeScript 5.9 (`tsc` on your PATH), Rust with Cargo and a native linker. Build on the machine where you plan to run CodeIntus. These steps were tested on macOS.
+
+```sh
+npm ci
+npm ci --prefix client
+npm ci --prefix server
+npm run build
+npm link
 ```
 
-Open **http://localhost:3333** — that's it.
+`npm link` makes the local build available as the `codeintus` command through your npm global bin directory.
 
-![codetraxis demo](assets/codetraxis-marketing-demo.gif)
+## Quick start
 
----
+1. Open a terminal in **the app you want to debug** and run the following command.
 
-## 🚀 Features
+   ```sh
+   codeintus .
+   ```
 
-* 📁 **Live file tree**: Browse your project in real time — respects `.gitignore`.
-* 🧾 **Code viewer**: Monaco-based syntax-highlighted file viewer.
-* 🌐 **Network inspector**: `fetch` / `axios` / `XHR` — method, URL, status, body, headers, duration.
-* 🧠 **Console timeline**: `log` / `info` / `warn` / `error` — persistent, in order.
-* ⚡ **Real-time updates**: File changes pushed via WebSocket — no refresh needed.
-* 🔌 **Any project**: React, React Native, Next.js, Expo, Vite, CRA, plain Node.
-* 🔒 **100% local**: Bound to `127.0.0.1` — no data ever leaves your machine.
+2. Open the local URL printed by the CLI if the dashboard doesn't open automatically. The default port is `3333`. Set `PORT` to choose another.
+3. For a supported app entry point, choose **Add Agent → Runtime Debug Agent → Install Selected**. This edits project files. Review the diff, restart your development server and reload the app.
+4. Open **Debug**, select **Network** or **Console**, then reproduce the problem in your app.
 
----
+To disconnect the instrumentation, use **Remove agent or skills**, select **Runtime Debug Agent**, click **Remove Selected** and restart the app.
 
-## 📦 Quick start
+## Runtime compatibility
 
-```bash
-# No install needed
-npx codetraxis .
+CodeIntus uses connected agent metadata to identify the platform and show available inspectors. A mobile browser counts as Web. In Next.js, connect the browser to enable SEO even when the server is already connected.
 
-# Or globally
-npm install -g codetraxis
-codetraxis .
+| Connected runtime | Network | Console | SEO |
+| --- | --- | --- | --- |
+| Web | Client | Client | Yes |
+| Next.js (browser + Node.js) | Client and server | Client and server | Browser only |
+| React Native on iOS | Client | Client | No |
+| React Native on Android | Client | Client | No |
+| Node.js with a server agent | Server | Server | No |
 
-# Specific project
-codetraxis ~/projects/my-app
+The table describes inspector availability with an active agent. React Native checks used simulated runtimes. Standalone Node.js needs a server integration. The Next.js server inspector targets the Node.js runtime, excluding Edge.
 
-# Custom port
-PORT=4000 codetraxis .
-```
+## Debugging examples
 
----
+**Find a missing Next.js request.** Open **Network**, switch to **Server** and reload the page. Check the status and response of a server-side fetch. Switch to **Client** and repeat the action to see which calls the browser makes.
 
-## 🛠 How it works
+**Trace an exception.** In **Console**, select the runtime that logged the error. Expand the entry to inspect the stack and any captured cause. Use the file preview to check the relevant source.
 
-1. **Start the server**: Run `codetraxis` in your terminal. It spins up a local UI on port 3333.
-2. **Install the Agent**: Click **Install Agent** in the UI. A lightweight agent (`codetraxisAgent`) is safely injected into your project's entry file.
-3. **Debug**: The agent intercepts `console.*`, `fetch`, and `XMLHttpRequest` and sends events via WebSocket directly to your codetraxis dashboard.
+[View the Console Inspector screenshot with sample logs](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/console.png)
 
-For AI coding agents, use **Connect Agent** to install a project-bound Skill. It uses the authenticated local API to navigate the index, inspect verified source, and build task-specific ContextPacks. See [Intelligent code navigation](docs/skills/intelligent-navigation.md).
+## Local development and privacy
 
-**Manual axios attachment** (for `axios.create()` instances):
+- Keep the dashboard on loopback. Captures are bounded and sensitive fields are redacted, but logs and payloads can still contain secrets. Review them before sharing.
+- The [CORS Proxy](https://github.com/Gagik666/codeintus/blob/master/docs/cors-proxy.md) is off by default. Use it only with trusted public HTTPS origins during development. Authorization headers may be forwarded.
+- The [SEO Audit](https://github.com/Gagik666/codeintus/blob/master/docs/seo-audit/README.md) evaluates evidence from the page. It cannot predict rankings.
 
-```typescript
-import { attachAxios } from "./codetraxisAgent";
+## About CodeIntus
 
-attachAxios(myAxiosInstance);
-```
+English **code** and Latin **intus** (“inside” or “within”) form a modern bilingual name meaning **“Inside the Code.”** It isn't a literal Latin phrase. The goal is to help developers and AI agents understand how source files, requests and runtime errors relate.
 
----
-
-## ⚙️ CLI Flags
-
-| Flag | Description |
-|---|---|
-| `[path]` | Target project directory (default: current dir) |
-| `--dev` | Dev mode — starts `ts-node-dev` + Vite dev server separately |
-| `--help` | Show usage |
-| `PORT=XXXX` | Override default port `3333` via env var |
-
----
-
-## 🔒 Security
-
-codetraxis runs fully locally.
-* **Server bind**: `127.0.0.1` only. Not reachable from external networks.
-* **File access**: Restricted to the target directory.
-* **Telemetry**: Zero. No data is collected or sent anywhere.
-
----
-
-## ❓ Common issues
-
-* **White screen in browser?** Ensure you are running the latest version.
-* **Port already in use?** codetraxis will automatically pick the next available port.
-* **Permission denied?** Run `chmod +x bin/cli.js`.
-
----
-
-*Built because `console.log` debugging gets old fast.*
+[Report an issue](https://github.com/Gagik666/codeintus/issues) · [MIT license](https://opensource.org/license/mit)

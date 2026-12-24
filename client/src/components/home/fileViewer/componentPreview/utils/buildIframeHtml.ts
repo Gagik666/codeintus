@@ -66,7 +66,7 @@ const buildSvgComponentBody = (transpiledCode: string, filePath: string): string
 <script type="module">
 // ── Debug channel → родительское окно ────────────────────────────────────────
 const sendDebug = (payload) =>
-  window.parent.postMessage({ type: "codetraxis-preview-debug", payload }, "*");
+  window.parent.postMessage({ type: "codeintus-preview-debug", payload }, "*");
 
 // ── 1. React runtime ─────────────────────────────────────────────────────────
 import ReactModule from "https://esm.sh/react@19?dev";

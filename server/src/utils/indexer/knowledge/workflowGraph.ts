@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode, GraphNeighborhoodResult } from "../../../native/codetraxisCore";
+import type { GraphEdge, GraphNode, GraphNeighborhoodResult } from "../../../native/codeIntusCore";
 import type { TaskDecomposition, StructuralRole } from "./taskPlanner";
 
 /** A neighborhood is a Rust traversal. Interpret each edge relative to its own

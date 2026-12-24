@@ -7,7 +7,7 @@ const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   ProjectLifecycleController,
@@ -30,7 +30,7 @@ const {
 } = require("../server/dist/utils/indexer/stages/referenceIndexStage");
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-p57-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-p57-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -1111,7 +1111,7 @@ async function testReverseImporterPagination() {
 async function main() {
   const dataDir = makeTempDir("appdata");
   try {
-    if (process.env.CODETRAXIS_DEP_TEST_SECTION === "incremental") {
+    if (process.env.CODEINTUS_DEP_TEST_SECTION === "incremental") {
       await testIncrementalCandidateResolutionAndConfigUpdates(dataDir);
       return;
     }

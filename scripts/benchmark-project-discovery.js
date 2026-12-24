@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.3: Project Discovery Stage Benchmark (Real FS + Rust Scanner + SQLite)
+ * CodeIntus — Phase 5.3: Project Discovery Stage Benchmark (Real FS + Rust Scanner + SQLite)
  *
  * Benchmarks real end-to-end discovery across Small (100), Medium (1,000), and Large (5,000)
  * on-disk fixtures using /usr/bin/time -l isolated subprocesses for accurate Peak RSS.
@@ -13,7 +13,7 @@ const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { spawnSync } = require("node:child_process");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   WatcherInvalidationAdapter,
@@ -205,7 +205,7 @@ if (process.argv.includes("--worker")) {
   const outIdx = process.argv.indexOf("--out");
   const outPath = outIdx !== -1 ? process.argv[outIdx + 1] : null;
 
-  console.log("=== CodeTraxis Phase 5.3 Project Discovery Benchmark ===");
+  console.log("=== CodeIntus Phase 5.3 Project Discovery Benchmark ===");
   const scales = [];
   for (const count of [100, 1000, 5000]) {
     console.log(`Benchmarking real on-disk discovery: ${count} files...`);

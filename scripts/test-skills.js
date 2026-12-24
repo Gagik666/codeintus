@@ -9,7 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 const express = require("express");
 
-const serverDist = path.resolve(process.env.CODETRAXIS_SERVER_DIST || path.join(__dirname, "..", "server", "dist"));
+const serverDist = path.resolve(process.env.CODEINTUS_SERVER_DIST || path.join(__dirname, "..", "server", "dist"));
 const {
   ProjectLifecycleController,
   PROJECT_DISCOVERY_STAGE_ID,
@@ -36,7 +36,7 @@ const {
 } = require(path.join(serverDist, "skills"));
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-p8r-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-p8r-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -87,7 +87,7 @@ async function testSkillFormatGenerationAndInstallation() {
   const customOutside = path.join(tmp, "outside");
   fs.mkdirSync(repoRoot, { recursive: true });
 
-  const legacy = path.join(repoRoot, ".codetraxis", "offline", "runtime");
+  const legacy = path.join(repoRoot, ".codeintus", "offline", "runtime");
   const marker = "server/dist/offline/offlineCli.js";
   fs.mkdirSync(path.join(legacy, path.dirname(marker)), { recursive: true });
   fs.writeFileSync(path.join(legacy, marker), "managed wrapper");
@@ -97,7 +97,7 @@ async function testSkillFormatGenerationAndInstallation() {
   }
   legacyHash.update("managed wrapper");
   fs.writeFileSync(path.join(legacy, "runtime-manifest.json"), JSON.stringify({ formatVersion: 1, runtimeVersion: legacyHash.digest("hex") }));
-  const snapshots = path.join(repoRoot, ".codetraxis", "snapshots");
+  const snapshots = path.join(repoRoot, ".codeintus", "snapshots");
   fs.mkdirSync(snapshots);
   fs.writeFileSync(path.join(snapshots, "index.sqlite"), "preserved database");
   const { cleanupLegacySkillRuntime } = require(path.join(serverDist, "skills/legacyArtifactCleanup"));
@@ -146,7 +146,7 @@ async function testSkillFormatGenerationAndInstallation() {
   const skillMd = fs.readFileSync(path.join(bundleDir, "SKILL.md"), "utf8");
   const fm = parseFrontmatter(skillMd);
   assert.equal(fm.name, SKILL_NAME);
-  assert.equal(SKILL_NAME, "codetraxis");
+  assert.equal(SKILL_NAME, "codeintus");
   assert.ok(fm.description && fm.description.length > 20 && fm.description.length <= 1024);
   assert.ok(Buffer.byteLength(skillMd, "utf8") < 6 * 1024, "SKILL.md must stay compact");
 
@@ -166,13 +166,13 @@ async function testSkillFormatGenerationAndInstallation() {
   assert.match(openingLines, /Navigate first.*POST \/context/);
   assert.match(openingLines, /one-time command approval/);
   assert.match(openingLines, /approval is denied or unavailable, fall back to standard tools/);
-  assert.match(openingLines, /Do not invoke CodeTraxis for unrelated tasks or when a query is unnecessary/);
+  assert.match(openingLines, /Do not invoke CodeIntus for unrelated tasks or when a query is unnecessary/);
   assert.ok(
     openingLines.indexOf("Navigate first") < openingLines.indexOf("Project ID:"),
     "task-first Navigate workflow must precede connection details"
   );
   for (const body of [navigationSkill, navigationReference]) {
-    assert.match(body, /local read-only CodeTraxis Navigation API/);
+    assert.match(body, /local read-only CodeIntus Navigation API/);
     assert.match(body, /bound loopback endpoint/);
     assert.match(body, /Never disable the sandbox globally/);
     assert.match(body, /persistent unrestricted/);
@@ -205,7 +205,7 @@ async function testSkillFormatGenerationAndInstallation() {
   // Idempotent regeneration passes cleanly when unmodified
   generateSkillBundle({ outputDir: bundleDir, projectId: "proj_12345" });
   const oldScripts = [
-    { relativePath: "scripts/codetraxis.mjs", current: "legacy wrapper", original: "legacy wrapper" },
+    { relativePath: "scripts/codeintus.mjs", current: "legacy wrapper", original: "legacy wrapper" },
     { relativePath: "scripts/commands/context.mjs", current: "user-edited wrapper", original: "legacy command" },
   ];
   const metaPath = path.join(bundleDir, "metadata.json");
@@ -220,7 +220,7 @@ async function testSkillFormatGenerationAndInstallation() {
   assert.equal(fs.existsSync(path.join(bundleDir, oldScripts[0].relativePath)), false);
   assert.equal(fs.readFileSync(path.join(bundleDir, oldScripts[1].relativePath), "utf8"), "user-edited wrapper");
 
-  // 4. Shared Skill Ownership & reference counting: codex + antigravity share .agents/skills/codetraxis
+  // 4. Shared Skill Ownership & reference counting: codex + antigravity share .agents/skills/codeintus
   const codexOnlyRes = installSkillForClients({
     projectRoot: repoRoot,
     client: "codex",
@@ -234,37 +234,37 @@ async function testSkillFormatGenerationAndInstallation() {
   // Adding antigravity records both owners in metadata.json cleanly
   installSkillForClients({ projectRoot: repoRoot, client: "antigravity", projectId: "proj_abc" });
   const sharedMeta = JSON.parse(
-    fs.readFileSync(path.join(repoRoot, ".agents/skills/codetraxis/metadata.json"), "utf8")
+    fs.readFileSync(path.join(repoRoot, ".agents/skills/codeintus/metadata.json"), "utf8")
   );
   assert.deepEqual(sharedMeta.installedForClients.sort(), ["antigravity", "codex"]);
 
   // Modifying SKILL.md -> uninstalling ONLY codex dereferences codex WITHOUT deleting antigravity's files!
-  fs.appendFileSync(path.join(repoRoot, ".agents/skills/codetraxis/SKILL.md"), "\n# Shared team note\n");
+  fs.appendFileSync(path.join(repoRoot, ".agents/skills/codeintus/SKILL.md"), "\n# Shared team note\n");
   const codexRemove = uninstallSkillForClients({ projectRoot: repoRoot, client: "codex" });
   assert.equal(codexRemove[0].action, "dereferenced");
   assert.deepEqual(codexRemove[0].remainingClients, ["antigravity"]);
   assert.equal(codexRemove[0].removedFiles.length, 0);
-  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codetraxis/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codeintus/SKILL.md")));
   sharedStatus = await getSkillStatusReport({ projectRoot: repoRoot, runtimeDir: path.join(tmp, "none") });
   assert.equal(sharedStatus.clients.find((c) => c.client === "codex").installed, false);
   assert.equal(sharedStatus.clients.find((c) => c.client === "antigravity").installed, true);
 
   // Repeat install + custom user note + upgrade preserving modifications -> remove last owner cleanly
-  const sharedNotesPath = path.join(repoRoot, ".agents/skills/codetraxis/user-notes.md");
+  const sharedNotesPath = path.join(repoRoot, ".agents/skills/codeintus/user-notes.md");
   writeFileSyncEnsure(sharedNotesPath, "team custom guide");
   updateInstalledSkills({ projectRoot: repoRoot, client: "antigravity", force: true });
   installSkillForClients({ projectRoot: repoRoot, client: "codex", projectId: "proj_abc" });
   updateInstalledSkills({ projectRoot: repoRoot }); // upgrade/up_to_date check preserves both
   const sharedMetaAfterRepeat = JSON.parse(
-    fs.readFileSync(path.join(repoRoot, ".agents/skills/codetraxis/metadata.json"), "utf8")
+    fs.readFileSync(path.join(repoRoot, ".agents/skills/codeintus/metadata.json"), "utf8")
   );
   assert.deepEqual(sharedMetaAfterRepeat.installedForClients.sort(), ["antigravity", "codex"]);
 
   // Modify SKILL.md -> remove antigravity (still shared, files remain), then preserveModified on last owner codex
-  fs.appendFileSync(path.join(repoRoot, ".agents/skills/codetraxis/SKILL.md"), "\n# Keep note\n");
+  fs.appendFileSync(path.join(repoRoot, ".agents/skills/codeintus/SKILL.md"), "\n# Keep note\n");
   const agRemove = uninstallSkillForClients({ projectRoot: repoRoot, client: "antigravity" });
   assert.equal(agRemove[0].action, "dereferenced");
-  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codetraxis/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codeintus/SKILL.md")));
 
   const lastPreserve = uninstallSkillForClients({
     projectRoot: repoRoot,
@@ -275,13 +275,13 @@ async function testSkillFormatGenerationAndInstallation() {
   assert.equal(lastPreserve[0].preservedModifiedFiles.includes("SKILL.md"), true);
   assert.equal(lastPreserve[0].preservedCustomFiles.includes("user-notes.md"), true);
   assert.ok(fs.existsSync(sharedNotesPath));
-  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codetraxis/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codeintus/SKILL.md")));
 
   // Reinstall cleanly with force and perform full final removal
   installSkillForClients({ projectRoot: repoRoot, client: "codex", projectId: "proj_abc", force: true });
   fs.unlinkSync(sharedNotesPath);
   uninstallSkillForClients({ projectRoot: repoRoot, client: "codex" });
-  assert.equal(fs.existsSync(path.join(repoRoot, ".agents/skills/codetraxis")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, ".agents/skills/codeintus")), false);
 
   // 4b. Install to codex, claude, cursor, kiro, antigravity + dry-run + custom conflict safety
   const dryRes = installSkillForClients({
@@ -299,16 +299,16 @@ async function testSkillFormatGenerationAndInstallation() {
     projectId: "proj_abc",
   });
   assert.equal(installRes.length, 5);
-  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codetraxis/SKILL.md")));
-  assert.ok(fs.existsSync(path.join(repoRoot, ".claude/skills/codetraxis/SKILL.md")));
-  assert.ok(fs.existsSync(path.join(repoRoot, ".cursor/skills/codetraxis/SKILL.md")));
-  assert.ok(fs.existsSync(path.join(repoRoot, ".kiro/skills/codetraxis/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(repoRoot, ".agents/skills/codeintus/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(repoRoot, ".claude/skills/codeintus/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(repoRoot, ".cursor/skills/codeintus/SKILL.md")));
+  assert.ok(fs.existsSync(path.join(repoRoot, ".kiro/skills/codeintus/SKILL.md")));
   assert.ok(installRes.every((entry) => entry.verification && entry.verification.discoverable === true));
 
   for (const { targetDir } of installRes) {
     const markdown = fs.readFileSync(path.join(targetDir, "SKILL.md"), "utf8");
     assert.match(markdown, /POST \/context/);
-    assert.doesNotMatch(markdown, /scripts\/codetraxis\.mjs/);
+    assert.doesNotMatch(markdown, /scripts\/codeintus\.mjs/);
   }
 
   // Add unrelated sibling skill + custom user file inside Cursor skill folder
@@ -316,7 +316,7 @@ async function testSkillFormatGenerationAndInstallation() {
   writeFileSyncEnsure(unrelatedSkill, "---\nname: my-custom-skill\ndescription: User skill\n---\n");
 
   // Modify SKILL.md -> update & uninstall must refuse without --force / preserveModified
-  fs.appendFileSync(path.join(repoRoot, ".cursor/skills/codetraxis/SKILL.md"), "\n# Custom note\n");
+  fs.appendFileSync(path.join(repoRoot, ".cursor/skills/codeintus/SKILL.md"), "\n# Custom note\n");
   assert.throws(
     () => updateInstalledSkills({ projectRoot: repoRoot, client: "cursor" }),
     /user-modified files/
@@ -333,12 +333,12 @@ async function testSkillFormatGenerationAndInstallation() {
     preserveModified: true,
   });
   assert.equal(preserveRes[0].preservedModifiedFiles.includes("SKILL.md"), true);
-  assert.equal(fs.existsSync(path.join(repoRoot, ".cursor/skills/codetraxis/SKILL.md")), true);
-  assert.equal(fs.existsSync(path.join(repoRoot, ".cursor/skills/codetraxis/scripts/codetraxis.mjs")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, ".cursor/skills/codeintus/SKILL.md")), true);
+  assert.equal(fs.existsSync(path.join(repoRoot, ".cursor/skills/codeintus/scripts/codeintus.mjs")), false);
 
   // Clean reinstall + forced update overwrite
   installSkillForClients({ projectRoot: repoRoot, client: "cursor", projectId: "proj_abc", force: true });
-  fs.appendFileSync(path.join(repoRoot, ".cursor/skills/codetraxis/SKILL.md"), "\n# Custom note 2\n");
+  fs.appendFileSync(path.join(repoRoot, ".cursor/skills/codeintus/SKILL.md"), "\n# Custom note 2\n");
   const forcedUpdate = updateInstalledSkills({ projectRoot: repoRoot, client: "cursor", force: true });
   assert.equal(forcedUpdate[0].action, "updated");
 
@@ -359,26 +359,26 @@ async function testSkillFormatGenerationAndInstallation() {
   assert.equal(secondUpdate[0].action, "up_to_date");
 
   // Add custom note file inside managed dir + verify uninstall preserves BOTH custom file & sibling skill!
-  const userExtraInside = path.join(repoRoot, ".cursor/skills/codetraxis/notes.local.md");
+  const userExtraInside = path.join(repoRoot, ".cursor/skills/codeintus/notes.local.md");
   writeFileSyncEnsure(userExtraInside, "keep me");
   const unRes = uninstallSkillForClients({ projectRoot: repoRoot, client: "cursor" });
   assert.equal(unRes[0].preservedCustomFiles.includes("notes.local.md"), true);
   assert.equal(fs.existsSync(userExtraInside), true);
   assert.equal(fs.existsSync(unrelatedSkill), true);
-  assert.equal(fs.existsSync(path.join(repoRoot, ".cursor/skills/codetraxis/SKILL.md")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, ".cursor/skills/codeintus/SKILL.md")), false);
 
   // Refuse uninstalling unmanaged directory
   assert.throws(
     () => uninstallSkillForClients({ projectRoot: repoRoot, client: "cursor" }),
-    /not managed by CodeTraxis/
+    /not managed by CodeIntus/
   );
 
   // Clean kiro uninstall removes empty folder cleanly
   uninstallSkillForClients({ projectRoot: repoRoot, client: "kiro" });
-  assert.equal(fs.existsSync(path.join(repoRoot, ".kiro/skills/codetraxis")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, ".kiro/skills/codeintus")), false);
 
   // Check symlink protection inside target skill parent dir
-  const claudeSymlinkEscape = path.join(repoRoot, ".claude/skills/codetraxis/escape-link");
+  const claudeSymlinkEscape = path.join(repoRoot, ".claude/skills/codeintus/escape-link");
   try {
     fs.symlinkSync(customOutside, claudeSymlinkEscape);
     assert.throws(
@@ -390,7 +390,7 @@ async function testSkillFormatGenerationAndInstallation() {
     // ignore environments restricting symlink creation
   }
 
-  // Check status report (codex + antigravity share .agents/skills/codetraxis; claude remains installed)
+  // Check status report (codex + antigravity share .agents/skills/codeintus; claude remains installed)
   const statusReport = await getSkillStatusReport({ projectRoot: repoRoot, runtimeDir: path.join(tmp, "none") });
   const antigravityEntry = statusReport.clients.find((c) => c.client === "antigravity");
   const codexEntry = statusReport.clients.find((c) => c.client === "codex");
@@ -402,7 +402,7 @@ async function testSkillFormatGenerationAndInstallation() {
   // 5. Verify root CLI `node bin/cli.js skill ...` commands
   const cliPath = path.resolve(__dirname, "../bin/cli.js");
   const cliHelp = execFileSync("node", [cliPath, "skill", "--help"], { encoding: "utf8" });
-  assert.ok(cliHelp.includes("codetraxis skill generate"));
+  assert.ok(cliHelp.includes("codeintus skill generate"));
   const cliProj = path.join(tmp, "cli-proj");
   fs.mkdirSync(cliProj, { recursive: true });
   execFileSync("node", [cliPath, "skill", "generate", "--project", cliProj], { encoding: "utf8" });
@@ -418,7 +418,7 @@ async function testSkillFormatGenerationAndInstallation() {
   execFileSync("node", [cliPath, "skill", "uninstall", "--client", "cursor", "--project", cliProj], {
     encoding: "utf8",
   });
-  assert.equal(fs.existsSync(path.join(cliProj, ".cursor/skills/codetraxis")), false);
+  assert.equal(fs.existsSync(path.join(cliProj, ".cursor/skills/codeintus")), false);
 
   rmSafe(tmp);
   console.log("[PASS] Skill format, generator, conflict safety, client install/update/uninstall & CLI");
@@ -679,7 +679,16 @@ async function testLocalApiSecurityCliAndIntegration() {
       redirect: "error",
     });
     const nativeJson = async (route, body) => {
-      const res = await native(route, body);
+      let res = await native(route, body);
+      // Installing the generated skill can schedule an asynchronous index refresh.
+      // Retry successful-query fixtures only while the server reports a transition.
+      const deadline = Date.now() + 3000;
+      while (res.status === 503 && Date.now() < deadline) {
+        const {error} = await res.clone().json();
+        if (error?.code !== "PROJECT_INDEX_NOT_READY" || !error.details?.missingStages?.some(stage => stage.status === "transitioning")) break;
+        await new Promise(resolve => setTimeout(resolve,60));
+        res = await native(route,body);
+      }
       assert.equal(res.status, 200, await res.clone().text());
       assert.ok(Buffer.byteLength(await res.clone().text()) <= LOCAL_API_MAX_RESPONSE_BYTES);
       return res.json();
@@ -699,7 +708,7 @@ async function testLocalApiSecurityCliAndIntegration() {
     assert.equal(installedLocal.success, true, JSON.stringify(installedLocal));
     const localSkill = fs.readFileSync(path.join(installedLocal.installed[0].targetDir, "SKILL.md"), "utf8");
     assert.ok(localSkill.includes(localBase) && localSkill.includes(projectId));
-    assert.doesNotMatch(localSkill, /CODETRAXIS_LOCAL_API_TOKEN|Authorization|Bearer|scripts\//);
+    assert.doesNotMatch(localSkill, /CODEINTUS_LOCAL_API_TOKEN|Authorization|Bearer|scripts\//);
     assert.equal((await nativeJson(statusPath)).project.projectId, projectId);
     assert.equal((await direct("/status?projectId=" + secondProjectId)).status, 200);
     assert.equal((await native("/status?projectId=" + secondProjectId)).status, 403);
@@ -743,6 +752,7 @@ async function testLocalApiSecurityCliAndIntegration() {
         assert.equal((await native("/context/continue", {...body, cursor: authCursor})).status, 404);
       }
     }
+    assert.equal((await native("/symbols/" + hit.symbolId + "?view=implementation&projectId=" + secondProjectId)).status, 403);
     const symbolLocal = await nativeJson("/symbols/" + hit.symbolId + "?projectId=" + projectId);
     // Freeze the verification output so this delivery test is independent of retrieval depth.
     {
@@ -835,18 +845,18 @@ async function testLocalApiSecurityCliAndIntegration() {
     assert.equal(stale.project.stale, true);
     lifecycle.pipelineManager.resumeProjectIndexing(projectRoot);
 
-    // Rate limiting check (spoofing different X-CodeTraxis-Client header MUST NOT bypass rate limit)
+    // Rate limiting check (spoofing different X-CodeIntus-Client header MUST NOT bypass rate limit)
     let hit429 = false;
     for (let i = 0; i < 260; i++) {
       const r = await fetch(`${baseUrl}/status`, {
-        headers: { Authorization: `Bearer ${token}`, "X-CodeTraxis-Client": `spoof-probe-${i}` },
+        headers: { Authorization: `Bearer ${token}`, "X-CodeIntus-Client": `spoof-probe-${i}` },
       });
       if (r.status === 429) {
         hit429 = true;
         break;
       }
     }
-    assert.equal(hit429, true, "Rate limiter must enforce HTTP 429 regardless of spoofed X-CodeTraxis-Client");
+    assert.equal(hit429, true, "Rate limiter must enforce HTTP 429 regardless of spoofed X-CodeIntus-Client");
 
     // 6. Token-efficiency footprint sanity check on Phase 8.1 benchmark workspace
     const skillMdBytes = Buffer.byteLength(
@@ -1192,7 +1202,7 @@ async function testSpecificityWeightingBehavior() {
 }
 
 async function main() {
-  console.log("=== Phase 8R CodeTraxis Agent Skills & Local API Test Suite ===");
+  console.log("=== Phase 8R CodeIntus Agent Skills & Local API Test Suite ===");
   await testSkillFormatGenerationAndInstallation();
   await testLocalApiSecurityCliAndIntegration();
   await testExpiredServerCredential();

@@ -8,7 +8,7 @@ import {
   type FileUpsertInput,
   type ScanEntry,
   type ScanNode,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import { loadGitignore } from "../../file/gitignoreLoader";
 import type { ProjectTreeSnapshot } from "../../tree/projectTreeSnapshot";
 import { IncompleteInputError, StageCancelledError } from "../stageErrors";

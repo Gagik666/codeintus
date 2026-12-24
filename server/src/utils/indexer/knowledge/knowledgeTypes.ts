@@ -1,4 +1,4 @@
-import type { GraphEdgeType, KnowledgeUnitType, StoredKnowledgeUnitRecord } from "../../../native/codetraxisCore";
+import type { GraphEdgeType, KnowledgeUnitType, StoredKnowledgeUnitRecord } from "../../../native/codeIntusCore";
 import type { StructuredTaskRequest, TaskPlan } from "./taskPlanner";
 import type { VerifiedStructuralSlice, StructuralSliceBatch } from "./structuralSlice";
 import type { FrameworkEvidencePack } from "./adapters/adapterCore";

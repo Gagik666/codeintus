@@ -1,0 +1,95 @@
+.panel {
+  container-type: inline-size;
+  overflow: auto;
+  min-height: 0;
+  padding: 12px;
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #d5d7da;
+}
+.section {
+  margin-bottom: 6px;
+  border: 1px solid #324357;
+  border-radius: 5px;
+  background: #121d2b;
+}
+.section summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: inherit;
+  background: #1e2c3f;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.section summary::-webkit-details-marker { display: none; }
+.section summary:hover { background: #27394c; }
+.section summary svg { color: #94a8c5; }
+.chevron {
+  width: 6px;
+  height: 6px;
+  border: solid #a3a7ae;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.section[open] .chevron { transform: rotate(135deg) translate(-1px, 1px); }
+.count, .annotations { font-size: 11px; color: #9ba1a9; font-variant-numeric: tabular-nums; }
+.count { padding: 0 5px; border-radius: 3px; background: #343639; font-weight: 500; }
+.status { margin-left: auto; font-weight: 500; font-size: 12px; }
+.ok { color: #a8c68c; }
+.warning { color: #e4bd78; }
+.error { color: #f29686; }
+.section dl { margin: 0; }
+.row {
+  display: grid;
+  grid-template-columns: clamp(100px, 20%, 180px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 12px;
+  border-top: 1px solid #303235;
+  overflow-wrap: anywhere;
+}
+.row dt { color: #a5adb7; font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.row dd { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 3px 10px; margin: 0; }
+.value { white-space: pre-wrap; }
+.value a { color: #91c5ff; text-decoration: underline; text-decoration-color: #506c89; text-underline-offset: 3px; }
+.value a:hover { text-decoration-color: currentColor; }
+.panel :focus-visible { outline: 2px solid #75beff; outline-offset: 1px; }
+.annotations { grid-column: 1; display: flex; flex-wrap: wrap; gap: 8px; }
+.copy { grid-column: 2; grid-row: 1 / span 2; }
+.copy button { padding: 4px; margin: 0; color: #a5adb7; border-color: transparent; }
+.row:hover .copy button, .copy button:focus-visible { border-color: #44484d; }
+.json { background: #18191a; border: 1px solid #33363a; border-radius: 4px; padding: 7px 9px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: normal; }
+.empty, .notice { margin: 0; padding: 10px 12px; font-size: 13px; }
+.empty, .muted { color: #9ba1a9; }
+.notice { color: #e4bd78; margin-bottom: 6px; background: #302a21; }
+.audit { margin: 0 0 12px; border: 1px solid #324357; border-radius: 5px; background: #202123; padding: 10px 12px; }
+.audit header,.filters,.chips { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.audit h2 { margin:0; font-size:16px; color:#ecedf0; }
+.audit header span,.finding small { color:#a9b2bf; }
+.filters,.chips { margin:8px 0; }
+.filters label { font-size:12px; color:#b7c0ca; }
+.filters select,.chips button,.more { background:#292c30; color:#dce0e5; border:1px solid #494e55; border-radius:4px; padding:3px 5px; font:inherit; }
+.chips button,.more { cursor:pointer; font-size:12px; }
+.chips [aria-pressed=true] { border-color:#91c5ff; }
+.audit [data-status="Critical"],.audit [data-status="Error"] { color:#ffac9f; }
+.audit [data-status="Warning"],.audit [data-status="Recommendation"] { color:#edc888; }
+.audit [data-status="Passed"] { color:#b5d49b; }
+.finding { border-top:1px solid #393c41; overflow-wrap:anywhere; }
+.finding summary { padding:6px 0; cursor:pointer; }
+.finding summary span { font-size:11px; margin-right:6px; }
+.finding div { padding:4px 10px 10px; color:#c3c8ce; }
+.finding p,.disclaimer p { margin:4px 0; }
+.finding a { color:#91c5ff; }
+.more { margin-top:5px; }
+.finding form { display:grid; gap:6px; max-width:50rem; }
+.finding form label { display:grid; gap:2px; }
+.finding form :is(input,textarea) { background:#191b1e; color:#e3e7ec; border:1px solid #535c65; font:inherit; }
+.finding form button { justify-self:start; }
+.disclaimer { margin:10px 0 0; padding:8px 10px; border-left:2px solid #63758d; color:#acb2ba; font-size:12px; }
+@container (max-width: 460px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .row dt { font-size: 11px; }
+  .section summary { min-height: 40px; }
+}

@@ -32,24 +32,30 @@ export interface DeferredEvidence {
   item: Record<string, unknown>;
 }
 
+// MCP embeds the REST JSON as a string, which adds escaping and a result wrapper.
+export function focusedResultBytes(payload:unknown) {
+  return Buffer.byteLength(JSON.stringify({content:[{type:"text",text:JSON.stringify(payload)}],isError:false}));
+}
+
 // The continuation endpoint uses this same boundary for delivery and previews.
 export function pageBoundary(items: DeferredEvidence[], start: number, id: string, projectId: string,
-  project: unknown, maxTokens: number, signal?: AbortSignal) {
+  project: unknown, maxTokens: number, signal?: AbortSignal, focused = false) {
   const empty = { apiVersion: 1, project, projectId, evidence: [], complete: "unknown", nextCursor: null };
-  let bytes = Buffer.byteLength(JSON.stringify(empty));
+  const fragmentBytes = (value:unknown) => focused ? Buffer.byteLength(JSON.stringify(JSON.stringify(value))) - 2 : Buffer.byteLength(JSON.stringify(value));
+  let bytes = focused ? focusedResultBytes(empty) : fragmentBytes(empty);
   for (let index = start; index < items.length; index++) {
     signal?.throwIfAborted();
-    bytes += Buffer.byteLength(JSON.stringify(items[index])) + Number(index > start);
+    bytes += fragmentBytes(items[index]) + Number(index > start);
     const cursor = index + 1 < items.length ? id + "." + (index + 1) : null;
-    const total = bytes + Buffer.byteLength(JSON.stringify(cursor)) - 4;
+    const total = bytes + fragmentBytes(cursor) - 4;
     if (total > maxTokens * 4) return { end: index, minimumTokens: Math.ceil(total / 4) };
   }
   return { end: items.length, minimumTokens: 0 };
 }
 
 export function previewContinuation(items: DeferredEvidence[], id: string, projectId: string, project: unknown,
-  maxTokens: number, missingRequired: string[]) {
-  const { end, minimumTokens } = pageBoundary(items, 0, id, projectId, project, maxTokens);
+  maxTokens: number, missingRequired: string[], focused = false) {
+  const { end, minimumTokens } = pageBoundary(items, 0, id, projectId, project, maxTokens, undefined, focused);
   function describe(rows: DeferredEvidence[], offset = 0) {
     const descriptions: Array<{kind: string; relativePath?: string; facet?: string; cursor?: string}> = [];
     // Surface specific framework proof before generic source anchors on the same page.

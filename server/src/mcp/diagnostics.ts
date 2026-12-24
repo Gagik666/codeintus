@@ -12,5 +12,5 @@ export function recordDiagnostic(file:string, record:Record<string,unknown>) {
       if (!stat.isFile() || (stat.mode & 0o077) !== 0 || stat.size + Buffer.byteLength(line) > 16*1024*1024) throw Error();
       fs.writeSync(fd,line);
     } finally {fs.closeSync(fd);}
-  } catch {process.stderr.write("CodeTraxis diagnostic unavailable or full: "+path.basename(file)+"\n");}
+  } catch {process.stderr.write("CodeIntus diagnostic unavailable or full: "+path.basename(file)+"\n");}
 }

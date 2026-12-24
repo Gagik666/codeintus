@@ -1,5 +1,8 @@
 import path from "node:path";
+import { createHash } from "node:crypto";
+const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 import fs from "node:fs/promises";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { parse } from "@babel/parser";
 import * as t from "@babel/types";
 
@@ -162,7 +165,7 @@ async function resolveVitePlan(targetDir: string): Promise<InstallStrategy> {
   for (const htmlPath of ["index.html", "public/index.html"]) {
     const htmlFile = path.join(targetDir, htmlPath);
     if (await fileExists(htmlFile)) {
-      return { strategy: "patch-html", htmlFile, scriptSrc: "/codetraxisAgent.js",
+      return { strategy: "patch-html", htmlFile, scriptSrc: "/codeIntusAgent.js",
         confidence: 0.5, reason: "Vite: index.html found, no JS entry detected" };
     }
   }
@@ -263,7 +266,7 @@ async function resolveExpoPlan(targetDir: string): Promise<InstallStrategy> {
     }
   }
 
-  return { strategy: "manual", reason: "Expo: no entry file found. Add import \"./codetraxisAgent\" manually to your root component or index file." };
+  return { strategy: "manual", reason: "Expo: no entry file found. Add import \"./codeIntusAgent\" manually to your root component or index file." };
 }
 
 async function resolveReactNativePlan(targetDir: string): Promise<InstallStrategy> {
@@ -309,7 +312,7 @@ async function resolveCraPlan(targetDir: string): Promise<InstallStrategy> {
 
   const htmlFile = path.join(targetDir, "public", "index.html");
   if (await fileExists(htmlFile)) {
-    return { strategy: "patch-html", htmlFile, scriptSrc: "/codetraxisAgent.js",
+    return { strategy: "patch-html", htmlFile, scriptSrc: "/codeIntusAgent.js",
       confidence: 0.5, reason: "CRA: public/index.html" };
   }
 
@@ -369,7 +372,7 @@ export async function buildInstallPlan(targetDir: string): Promise<{ kind: Proje
 // Step 5 — AST-based import injection
 // ─────────────────────────────────────────────────────────────────────────────
 
-const AGENT_IMPORT_MARKER = "./codetraxisAgent";
+const AGENT_IMPORT_MARKER = "./codeIntusAgent";
 
 function injectImportAst(source: string, importPath: string): string {
   let ast: ReturnType<typeof parse>;
@@ -383,7 +386,7 @@ function injectImportAst(source: string, importPath: string): string {
     return injectImportLineBased(source, importPath);
   }
 
-  const importLine = `import "${importPath}"; // codetraxis agent\n`;
+  const importLine = `import "${importPath}"; // codeintus agent\n`;
 
   // Find end position of the last ImportDeclaration
   let lastImportEnd = -1;
@@ -394,7 +397,7 @@ function injectImportAst(source: string, importPath: string): string {
   }
 
   if (lastImportEnd < 0) return importLine + source;
-  return source.slice(0, lastImportEnd) + "\n" + importLine + source.slice(lastImportEnd);
+  return source.slice(0, lastImportEnd) + "\n" + importLine.trimEnd() + source.slice(lastImportEnd);
 }
 
 function injectImportLineBased(source: string, importPath: string): string {
@@ -406,7 +409,7 @@ function injectImportLineBased(source: string, importPath: string): string {
       lastImportIdx = i;
     }
   }
-  const importLine = `import "${importPath}"; // codetraxis agent`;
+  const importLine = `import "${importPath}"; // codeintus agent`;
   if (lastImportIdx >= 0) {
     lines.splice(lastImportIdx + 1, 0, importLine);
   } else {
@@ -418,7 +421,7 @@ function injectImportLineBased(source: string, importPath: string): string {
 // ─────────────────────────────────────────────────────────────────────────────
 // Step 5b — Next.js integration (browser-only boundary)
 //
-// A bare `import "./codetraxisAgent"` in app/layout.tsx runs ONLY on the server
+// A bare `import "./codeIntusAgent"` in app/layout.tsx runs ONLY on the server
 // (Server Component) and never reaches the browser, so nothing is intercepted.
 // We resolve one of three browser-safe strategies:
 //   • instrumentation    — Next ≥ 15.3: instrumentation-client.{ts,js} (client-only hook)
@@ -430,7 +433,7 @@ type NextMode = "instrumentation" | "layout-client" | "pages-import";
 
 interface NextPlan {
   mode: NextMode;
-  agentParentDir: string; // where codetraxisAgent/ folder is written
+  agentParentDir: string; // where codeIntusAgent/ folder is written
   targetFile: string;     // file created / modified
   isTs: boolean;
 }
@@ -476,7 +479,8 @@ async function resolveNextPlan(targetDir: string): Promise<NextPlan | null> {
   const base = usesSrc ? path.join(targetDir, "src") : targetDir;
 
   if (useInstrumentation) {
-    const ext = isTs ? "ts" : "js";
+    const ext = await fileExists(path.join(base, "instrumentation-client.ts")) ? "ts"
+      : await fileExists(path.join(base, "instrumentation-client.js")) ? "js" : isTs ? "ts" : "js";
     return { mode: "instrumentation", agentParentDir: base,
       targetFile: path.join(base, `instrumentation-client.${ext}`), isTs };
   }
@@ -515,7 +519,7 @@ function injectImportLine(source: string, importLine: string): string {
     if (t.isImportDeclaration(node) && node.end != null) lastImportEnd = node.end;
   }
   if (lastImportEnd < 0) return injectImportLineFallback(source, importLine);
-  return source.slice(0, lastImportEnd) + "\n" + importLine + source.slice(lastImportEnd);
+  return source.slice(0, lastImportEnd) + "\n" + importLine.trimEnd() + source.slice(lastImportEnd);
 }
 
 function injectImportLineFallback(source: string, importLine: string): string {
@@ -543,10 +547,10 @@ function injectBodyChild(source: string, jsx: string): string | null {
 
 function buildNextClientWrapper(): string {
   return `"use client";
-// codetraxis agent — client boundary (browser-only). Auto-generated, do not edit.
+// codeintus agent — client boundary (browser-only). Auto-generated, do not edit.
 import { useEffect } from "react";
 
-export default function CodetraxisAgent() {
+export default function CodeIntusAgent() {
   useEffect(() => {
     import("./index");
   }, []);
@@ -555,102 +559,226 @@ export default function CodetraxisAgent() {
 `;
 }
 
+const generatedHook = "// Generated by CodeIntus (runtime inspector entry)\n";
+const serverInit = '\n  if (process.env.NEXT_RUNTIME === "nodejs" && (process.env.NODE_ENV === "development" || process.env.CODEINTUS_SERVER_DEBUG === "1")) {\n    require("./codeIntusAgent/server.cjs").startServerInspector(); // codeintus agent\n  }\n';
+const registerHook = "\nexport function register() {" + serverInit + "}\n";
+
+function serverHook(source: string): string {
+  if (source.includes(serverInit)) return source;
+  const ast = parse(source, { sourceType: "module", plugins: ["typescript"] });
+  for (const node of ast.program.body) {
+    if (!t.isExportNamedDeclaration(node)) continue;
+    const fn = node.declaration;
+    if (t.isFunctionDeclaration(fn) && fn.id?.name === "register") {
+      const offset = fn.body.directives[fn.body.directives.length - 1]?.end ?? fn.body.start! + 1;
+      return source.slice(0, offset) + serverInit + source.slice(offset);
+    }
+    if (t.isVariableDeclaration(fn)) {
+      for (const declaration of fn.declarations) {
+        const impl = declaration.init;
+        if (!t.isIdentifier(declaration.id, {name: "register"}) ||
+            !(t.isArrowFunctionExpression(impl) || t.isFunctionExpression(impl)) ||
+            !t.isBlockStatement(impl.body)) continue;
+        const directives = impl.body.directives;
+        const offset = directives[directives.length - 1]?.end ?? impl.body.start! + 1;
+        return source.slice(0, offset) + serverInit + source.slice(offset);
+      }
+    }
+  }
+  // Next loads the instrumentation module during startup. Keep aliased,
+  // re-exported, and CommonJS hooks intact by initializing at module load.
+  if (/\bregister\b|\bmodule\.exports\b/.test(source)) return source + serverInit;
+  return source + registerHook;
+}
+
+async function nextHookPath(plan: NextPlan) {
+  for (const ext of ["ts", "js"]) {
+    const file = path.join(plan.agentParentDir, "instrumentation." + ext);
+    if (await fileExists(file)) return file;
+  }
+  return path.join(plan.agentParentDir, "instrumentation." + (plan.isTs ? "ts" : "js"));
+}
+
+// Next keeps its generated hooks between dashboard sessions. Scope the
+// persisted routing ID to this checkout so copied fixtures cannot inherit it.
+function checkoutKey(root: string) {
+  return digest(Buffer.from(realpathSync(root)));
+}
+
+export function installedNextProjectId(root: string): string | undefined {
+  for (const base of [root, path.join(root, "src")]) {
+    try {
+      const marker = path.join(base, "codeIntusAgent", ".codeintus-files.json");
+      const stat = lstatSync(marker);
+      if (!stat.isFile() || stat.size > 64 * 1024) continue;
+      const data = JSON.parse(readFileSync(marker, "utf8"));
+      if (typeof data.projectId === "string" && /^[a-f0-9]{16}$/.test(data.projectId) &&
+          data.checkout === checkoutKey(root)) return data.projectId;
+    } catch { /* Unmanaged project or missing marker. */ }
+  }
+}
+
 async function installNextAgent(targetDir: string, projectId: string): Promise<InstallResult> {
   const plan = await resolveNextPlan(targetDir);
-  if (!plan) {
-    return { success: false, alreadyInstalled: false, projectKind: "nextjs", strategy: "manual",
-      error: "Next.js: no app/layout or pages/_app found. Add a browser entry manually." };
-  }
-
-  const port = process.env.PORT ?? "3333";
-  await writeAgentFiles(plan.agentParentDir, port, projectId, "nextjs");
-  const agentFolder = path.join(plan.agentParentDir, "codetraxisAgent");
-
-  // ── instrumentation-client.{ts,js} — Next ≥ 15.3 (both routers) ─────────────
-  if (plan.mode === "instrumentation") {
-    const importPath = relImport(plan.targetFile, agentFolder);
-    const importLine = `import "${importPath}"; // codetraxis agent`;
-    let alreadyInstalled = false;
-
-    if (await fileExists(plan.targetFile)) {
-      const src = await fs.readFile(plan.targetFile, "utf-8");
-      alreadyInstalled = src.includes("codetraxisAgent");
-      if (!alreadyInstalled) {
-        await fs.writeFile(plan.targetFile, injectImportLine(src, importLine), "utf-8");
-      }
-    } else {
-      await fs.writeFile(plan.targetFile, importLine + "\n", "utf-8");
+  if (!plan) throw new Error("Next.js entry not found");
+  const folder = path.join(plan.agentParentDir, "codeIntusAgent");
+  const marker = path.join(folder, ".codeintus-files.json");
+  const installed = await fileExists(marker);
+  if (!installed && await fileExists(folder)) throw new Error("Existing codeIntusAgent directory: remove the previous agent before installation");
+  const hook = await nextHookPath(plan);
+  const before = async (file: string) => await fileExists(file) ? fs.readFile(file, "utf8") : null;
+  const originalHook = await before(hook);
+  const hookSource = originalHook ?? generatedHook;
+  const newHook = serverHook(hookSource);
+  const originalEntry = await before(plan.targetFile);
+  const wrapper = "CodeIntusAgent." + (plan.isTs ? "tsx" : "jsx");
+  const layout = plan.mode === "layout-client";
+  const specifier = relImport(plan.targetFile, layout ? path.join(folder, "CodeIntusAgent") : folder);
+  const line = (layout ? "import CodeIntusAgent from " : "import ") + JSON.stringify(specifier) + "; // codeintus agent";
+  let entry = originalEntry ?? generatedHook;
+  if (!entry.includes(line)) {
+    // Insert an entire line before the first statement, after any directives.
+    const ast = parse(entry, {sourceType: "module", plugins: ["typescript", "jsx"]});
+    const offset = ast.program.body[0]?.start ?? entry.length;
+    entry = entry.slice(0, offset) + line + "\n" + entry.slice(offset);
+    if (layout) {
+      const withChild = injectBodyChild(entry, "<CodeIntusAgent />");
+      if (!withChild) throw new Error("Next.js layout has no body");
+      entry = withChild;
     }
-    return { success: true, alreadyInstalled, entryFile: plan.targetFile,
-      agentFile: path.join(agentFolder, "index.js"), projectKind: "nextjs", strategy: "nextjs-instrumentation" };
   }
-
-  // ── pages/_app — Pages Router < 15.3 (agent self-guards against SSR) ─────────
-  if (plan.mode === "pages-import") {
-    const importPath = relImport(plan.targetFile, agentFolder);
-    const src = await fs.readFile(plan.targetFile, "utf-8");
-    const alreadyInstalled = src.includes("codetraxisAgent");
-    if (!alreadyInstalled) {
-      await fs.writeFile(plan.targetFile,
-        injectImportLine(src, `import "${importPath}"; // codetraxis agent`), "utf-8");
+  if (!installed) {
+    const stage = await fs.mkdtemp(path.join(plan.agentParentDir, ".codeintus-stage-"));
+    try {
+      const port = process.env.PORT ?? "3333";
+      await writeAgentFiles(stage, port, projectId, "nextjs");
+      const generated = path.join(stage, "codeIntusAgent");
+      await fs.writeFile(path.join(generated, "server.cjs"), await readAgentFile("server.cjs", port, projectId, "nextjs"));
+      if (layout) await fs.writeFile(path.join(generated, wrapper), buildNextClientWrapper());
+      const files = [...(await fs.readdir(generated)).filter(name => name !== "interceptors"),
+        ...(await fs.readdir(path.join(generated, "interceptors"))).map(name => "interceptors/" + name)].sort();
+      const hashes: Record<string,string> = {};
+      for (const file of files) hashes[file] = digest(await fs.readFile(path.join(generated,file)));
+      await fs.writeFile(path.join(generated, path.basename(marker)), JSON.stringify({
+        hashes, projectId, checkout: checkoutKey(targetDir), entryCreated: originalEntry === null, hookCreated: originalHook === null,
+        registerCreated: newHook === hookSource + registerHook,
+      }));
+      await fs.rename(generated, folder);
+    } finally { await fs.rm(stage, { recursive: true, force: true }); }
+  } else {
+    const previous = await fs.readFile(marker, "utf8");
+    const ownership = JSON.parse(previous);
+    // Refresh dependencies before the entry point when upgrading a managed agent.
+    for (const file of ["shared.js", "interceptors/consoleInterceptor.js", "interceptors/fetchInterceptor.js", "interceptors/xhrInterceptor.js",
+      "interceptors/axiosCallSite.js", "interceptors/seoInspector.js", "server.cjs", "index.js"]) {
+      const dest = path.join(folder, file);
+      const current = await before(dest);
+      if (current !== null && !ownership.hashes[file]) throw new Error("Cannot replace user-owned " + file);
+      if (current !== null && digest(Buffer.from(current)) !== ownership.hashes[file]) continue;
+      const port = process.env.PORT ?? "3333";
+      const updated = file === "index.js"
+        ? await generateAgentIndex(port, projectId, "nextjs")
+        : await readAgentFile(file, port, projectId, "nextjs");
+      if (updated === current) continue;
+      await fs.writeFile(dest, updated);
+      ownership.hashes[file] = digest(Buffer.from(updated));
     }
-    return { success: true, alreadyInstalled, entryFile: plan.targetFile,
-      agentFile: path.join(agentFolder, "index.js"), projectKind: "nextjs", strategy: "nextjs-pages" };
+    ownership.projectId = projectId;
+    ownership.checkout = checkoutKey(targetDir);
+    const next = JSON.stringify(ownership);
+    if (next !== previous) await fs.writeFile(marker, next);
   }
+  if (newHook !== originalHook) await fs.writeFile(hook, newHook);
+  if (entry !== originalEntry) await fs.writeFile(plan.targetFile, entry);
+  return { success: true, alreadyInstalled: installed, projectKind: "nextjs", entryFile: plan.targetFile,
+    agentFile: path.join(folder,"index.js"), strategy: "nextjs-" + (plan.mode === "pages-import" ? "pages" : plan.mode) };
+}
 
-  // ── layout.tsx — App Router < 15.3 → "use client" wrapper in <body> ─────────
-  const wrapperExt = plan.targetFile.endsWith(".tsx") ? "tsx"
-    : plan.targetFile.endsWith(".jsx") ? "jsx"
-    : plan.isTs ? "tsx" : "jsx";
-  const wrapperFile = path.join(agentFolder, `CodetraxisAgent.${wrapperExt}`);
-  await fs.writeFile(wrapperFile, buildNextClientWrapper(), "utf-8");
-
-  const src = await fs.readFile(plan.targetFile, "utf-8");
-  const alreadyInstalled = src.includes("CodetraxisAgent") || src.includes("codetraxisAgent");
-  if (!alreadyInstalled) {
-    const importPath = relImport(plan.targetFile, wrapperFile).replace(/\.(tsx|jsx)$/, "");
-    const out = injectImportLine(src, `import CodetraxisAgent from "${importPath}"; // codetraxis agent`);
-    const withChild = injectBodyChild(out, "<CodetraxisAgent />");
-    if (withChild === null) {
-      return { success: false, alreadyInstalled: false, projectKind: "nextjs", strategy: "manual",
-        error: `Next.js: no <body> in ${path.basename(plan.targetFile)}. Render <CodetraxisAgent /> manually.` };
-    }
-    await fs.writeFile(plan.targetFile, withChild, "utf-8");
+async function removeLegacyNextAgent(plan: NextPlan): Promise<RemoveResult> {
+  // Older installers left no ownership manifest. Only remove recognizable
+  // template files and the exact legacy import from the supported entry.
+  const folder = path.join(plan.agentParentDir, "codeIntusAgent");
+  const index = path.join(folder, "index.js");
+  const oldIndex = await fileExists(index) ? await fs.readFile(index,"utf8") : "";
+  const endpoint = oldIndex.match(/createTreeViewerBridge\("([^"]+)", "([^"]+)"\)/);
+  const legacyIndex = endpoint && digest(Buffer.from(oldIndex
+    .replace(endpoint[0], 'createTreeViewerBridge("__PORT__", "__PROJECT_ID__")')
+    .replace(" * " + endpoint[1] + " is replaced", " * __PORT__ is replaced")
+    .replace(" * " + endpoint[2] + " is replaced", " * __PROJECT_ID__ is replaced"))) ===
+    "bf25534ba793e2d6e4225e65ff5b5325721a442f5c14854761ce8c925e9b7954";
+  if (!endpoint || !legacyIndex && oldIndex !== (await readAgentFile("index.js",endpoint[1],endpoint[2]))
+      .split("__XHR_LINE__").join("setupXhrInterceptor(treeViewerBridge);")) {
+    return {success:false, error:"Existing codeIntusAgent directory has no recognizable installer metadata"};
   }
-  return { success: true, alreadyInstalled, entryFile: plan.targetFile,
-    agentFile: wrapperFile, projectKind: "nextjs", strategy: "nextjs-layout-client" };
+  if (await fileExists(plan.targetFile)) {
+    const source = await fs.readFile(plan.targetFile, "utf8");
+    const cleaned = source.replace(/^(?:import CodeIntusAgent from |import )"[^"\n]*codeIntusAgent(?:\/CodeIntusAgent)?"; \/\/ codeintus agent\r?\n?/m, "")
+      .replace("\n        <CodeIntusAgent />", "");
+    if (source !== cleaned) await fs.writeFile(plan.targetFile, cleaned);
+  }
+  const interceptors = path.join(folder,"interceptors");
+  for (const name of await fs.readdir(path.join(AGENT_SRC_DIR,"interceptors"))) {
+    const candidate = path.join(interceptors,name);
+    if (await fileExists(candidate) && await fs.readFile(candidate,"utf8") ===
+        await readAgentFile("interceptors/" + name,endpoint[1],endpoint[2])) await fs.unlink(candidate);
+  }
+  for (const name of ["index.js","shared.js",".eslintrc.js","CodeIntusAgent.tsx","CodeIntusAgent.jsx"]) {
+    const file = path.join(folder,name);
+    if (!await fileExists(file)) continue;
+    const source = await fs.readFile(file,"utf8");
+    const legacyShared = name === "shared.js" && digest(Buffer.from(source
+      .replace(" * " + endpoint[1] + " is replaced", " * __PORT__ is replaced")
+      .replace(" * " + endpoint[2] + " is replaced", " * __PROJECT_ID__ is replaced"))) ===
+      "ad6b6313e0f061f7b7a4249a4ef64047cc42f127712485227b577de60446bfa9";
+    if (name === "index.js" || legacyShared ||
+        source === buildNextClientWrapper() || source === "module.exports = { env: { es2020: true } };\n") await fs.unlink(file);
+  }
+  for (const dir of [interceptors,folder]) {
+    if (await fileExists(dir) && !(await fs.readdir(dir)).length) await fs.rmdir(dir);
+  }
+  return {success:true,entryFile:plan.targetFile};
 }
 
 async function removeNextAgent(targetDir: string): Promise<RemoveResult> {
   const plan = await resolveNextPlan(targetDir);
-  if (!plan) return { success: false, error: "Next.js: entry not found" };
-
-  const agentFolder = path.join(plan.agentParentDir, "codetraxisAgent");
-  let deletedAgentFile: string | undefined;
-  if (await fileExists(agentFolder)) {
-    await fs.rm(agentFolder, { recursive: true, force: true });
-    deletedAgentFile = agentFolder;
+  if (!plan) throw new Error("Next.js entry not found");
+  const folder = path.join(plan.agentParentDir,"codeIntusAgent");
+  const marker = path.join(folder,".codeintus-files.json");
+  if (!await fileExists(marker)) {
+    if (!await fileExists(folder)) return {success:true, entryFile:plan.targetFile};
+    return removeLegacyNextAgent(plan);
   }
-
-  if (await fileExists(plan.targetFile)) {
-    const src = await fs.readFile(plan.targetFile, "utf-8");
-    if (/codetraxisAgent|CodetraxisAgent/.test(src)) {
-      // Drop our import lines only (side-effect import or default import),
-      // then strip the rendered <CodetraxisAgent /> element WITHOUT touching
-      // siblings on the same line (e.g. {children}).
-      const out = src.split("\n")
-        .filter(l => !/(^|\W)codetraxisAgent/.test(l) && !/import\s+CodetraxisAgent\b/.test(l))
-        .join("\n")
-        .replace(/\s*<CodetraxisAgent\s*\/>/g, "");
-      // A file we created solely for the agent becomes empty (comments only) → delete it.
-      if (plan.mode === "instrumentation" && out.replace(/\/\/[^\n]*/g, "").trim() === "") {
-        await fs.unlink(plan.targetFile);
-      } else {
-        await fs.writeFile(plan.targetFile, out, "utf-8");
-      }
-    }
+  // An existing empty register() looks identical to our generated function
+  // after injection. Only remove the whole function when we own it.
+  const {hashes, entryCreated, hookCreated, registerCreated = hookCreated} = JSON.parse(await fs.readFile(marker,"utf8"));
+  for (const file of [plan.targetFile, await nextHookPath(plan)]) {
+    if (!await fileExists(file)) continue;
+    const src = await fs.readFile(file,"utf8");
+    const result = file === plan.targetFile
+      ? src.replace(/(?:import CodeIntusAgent from |import )"[^"\n]*codeIntusAgent(?:\/CodeIntusAgent)?"; \/\/ codeintus agent\n/, "").replace("\n        <CodeIntusAgent />","")
+      : registerCreated && src.includes(registerHook)
+        ? src.replace(registerHook, "")
+        : src.replace(serverInit, "");
+    if (result === src) continue;
+    const created = file === plan.targetFile ? entryCreated : hookCreated;
+    const remaining = created && result.startsWith(generatedHook) ? result.slice(generatedHook.length) : result;
+    if (created && !remaining.trim()) await fs.unlink(file);
+    else await fs.writeFile(file,remaining);
   }
-  return { success: true, entryFile: plan.targetFile, agentFile: deletedAgentFile };
+  await removeManagedFiles(folder, marker, hashes);
+  return {success:true, entryFile:plan.targetFile, agentFile: folder};
+}
+
+async function removeManagedFiles(folder: string, marker: string, hashes: Record<string,string>) {
+  for (const [file, hash] of Object.entries(hashes)) {
+    if (!/^(?:interceptors\/)?[\w.-]+\.(?:cjs|jsx?)$|^CodeIntusAgent\.tsx$/.test(file)) continue;
+    const dest = path.join(folder,file);
+    if (await fileExists(dest) && digest(await fs.readFile(dest)) === hash) await fs.unlink(dest);
+  }
+  await fs.unlink(marker);
+  for (const dir of [path.join(folder,"interceptors"),folder]) {
+    if (await fileExists(dir) && !(await fs.readdir(dir)).length) await fs.rmdir(dir);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -672,15 +800,19 @@ export async function installAgent(targetDir: string, projectId: string): Promis
 
     if (plan.strategy === "patch-html") {
       const publicDir  = path.dirname(plan.htmlFile);
-      const bundleFile = path.join(publicDir, "codetraxisAgent.js");
+      const bundleFile = path.join(publicDir, "codeIntusAgent.js");
       const port       = process.env.PORT ?? "3333";
 
       // Check if already installed
       const htmlSource     = await fs.readFile(plan.htmlFile, "utf-8");
-      const alreadyInstalled = htmlSource.includes("codetraxisAgent.js");
+      const alreadyInstalled = htmlSource.includes(`<script src="${plan.scriptSrc}"></script>`);
 
-      // Always overwrite the bundle so it stays up-to-date
-      await fs.writeFile(bundleFile, await buildHtmlAgentBundle(port, projectId), "utf-8");
+      const bundle = await buildHtmlAgentBundle(port, projectId);
+      const previous = await fileExists(bundleFile) ? await fs.readFile(bundleFile, "utf8") : null;
+      if (previous !== null && !isManagedBundle(previous) && previous !== bundle) {
+        throw new Error("Cannot replace modified codeIntusAgent.js");
+      }
+      if (previous !== bundle) await fs.writeFile(bundleFile, bundle);
 
       // Patch index.html only if not already patched
       if (!alreadyInstalled) {
@@ -708,20 +840,19 @@ export async function installAgent(targetDir: string, projectId: string): Promis
       ? targetDir
       : path.dirname(targetFile);
 
-    const agentFile  = path.join(agentDir, "codetraxisAgent", "index.js");
+    const agentFile  = path.join(agentDir, "codeIntusAgent", "index.js");
 
     // Import path from the entry file to the agent folder's index
-    let agentImportPath = AGENT_IMPORT_MARKER; // default: "./codetraxisAgent"
+    let agentImportPath = AGENT_IMPORT_MARKER; // default: "./codeIntusAgent"
     if (agentDir !== path.dirname(targetFile)) {
       // entry is in app/, agent is at root → relative path from entry to root
       const rel = path.relative(path.dirname(targetFile), agentDir);
-      agentImportPath = (rel.startsWith(".") ? rel : "./" + rel) + "/codetraxisAgent";
+      agentImportPath = (rel.startsWith(".") ? rel : "./" + rel) + "/codeIntusAgent";
     }
 
     const entrySource = await fs.readFile(targetFile, "utf-8");
-    const alreadyInstalled = entrySource.includes("codetraxisAgent");
+    const alreadyInstalled = entrySource.includes(`import "${agentImportPath}"; // codeintus agent`);
 
-    // Always overwrite the agent folder so the latest version is always present.
     await writeAgentFiles(agentDir, process.env.PORT ?? "3333", projectId, kind);
 
     // Only inject the import if it's not there yet.
@@ -772,21 +903,16 @@ export async function removeAgent(targetDir: string): Promise<RemoveResult> {
     // ── patch-html case ───────────────────────────────────────────────────────
     if (plan.strategy === "patch-html") {
       const publicDir  = path.dirname(plan.htmlFile);
-      const bundleFile = path.join(publicDir, "codetraxisAgent.js");
+      const bundleFile = path.join(publicDir, "codeIntusAgent.js");
 
-      // Remove <script> tag from index.html
-      const htmlSource = await fs.readFile(plan.htmlFile, "utf-8");
-      if (htmlSource.includes("codetraxisAgent.js")) {
-        const cleaned = htmlSource
-          .split("\n")
-          .filter(line => !line.includes("codetraxisAgent.js"))
-          .join("\n");
-        await fs.writeFile(plan.htmlFile, cleaned, "utf-8");
-      }
-
-      // Remove the bundle file
-      if (await fileExists(bundleFile)) {
-        await fs.unlink(bundleFile);
+      const html = await fs.readFile(plan.htmlFile, "utf8");
+      const tag = `<script src="${plan.scriptSrc}"></script>`;
+      const cleaned = html.replace(`  ${tag}\n`, "").replace(`\n${tag}\n`, "");
+      if (cleaned !== html) {
+        await fs.writeFile(plan.htmlFile, cleaned);
+        if (await fileExists(bundleFile) && isManagedBundle(await fs.readFile(bundleFile, "utf8"))) {
+          await fs.unlink(bundleFile);
+        }
       }
 
       return { success: true, entryFile: plan.htmlFile, agentFile: bundleFile };
@@ -801,38 +927,37 @@ export async function removeAgent(targetDir: string): Promise<RemoveResult> {
 
     const source = await fs.readFile(entryFile, "utf-8");
 
-    if (!source.includes("codetraxisAgent")) {
-      return { success: false, error: "Agent import not found in entry file" };
-    }
-
-    // Удаляем строку импорта агента
-    const cleaned = source
-      .split("\n")
-      .filter(line => !line.includes("codetraxisAgent"))
-      .join("\n");
-
-    await fs.writeFile(entryFile, cleaned, "utf-8");
+    const cleaned = source.replace(/(?:^import "[^"\n]*codeIntusAgent"; \/\/ codeintus agent\n?|\nimport "[^"\n]*codeIntusAgent"; \/\/ codeintus agent)/, "");
+    if (cleaned === source) return { success: true, entryFile };
+    await fs.writeFile(entryFile, cleaned);
 
     // Ищем папку агента (может быть в той же папке что entry, или в корне проекта)
     const agentDirCandidates = [
-      path.join(path.dirname(entryFile), "codetraxisAgent"),
-      path.join(targetDir, "codetraxisAgent"),
+      path.join(path.dirname(entryFile), "codeIntusAgent"),
+      path.join(targetDir, "codeIntusAgent"),
     ];
 
     let deletedAgentFile: string | undefined;
     for (const candidate of agentDirCandidates) {
       if (await fileExists(candidate)) {
-        await fs.rm(candidate, { recursive: true, force: true });
+        const marker = path.join(candidate, ".codeintus-files.json");
+        if (await fileExists(marker)) {
+          const { hashes } = JSON.parse(await fs.readFile(marker, "utf8"));
+          await removeManagedFiles(candidate, marker, hashes);
+        } else {
+          // Legacy installation without a per-file manifest.
+          await fs.rm(candidate, { recursive: true, force: true });
+        }
         deletedAgentFile = candidate;
         break;
       }
     }
 
-    // Обратная совместимость: старый монолитный файл codetraxisAgent.ts
+    // Обратная совместимость: старый монолитный файл codeIntusAgent.ts
     if (!deletedAgentFile) {
       const legacyCandidates = [
-        path.join(path.dirname(entryFile), "codetraxisAgent.ts"),
-        path.join(targetDir, "codetraxisAgent.ts"),
+        path.join(path.dirname(entryFile), "codeIntusAgent.ts"),
+        path.join(targetDir, "codeIntusAgent.ts"),
       ];
       for (const candidate of legacyCandidates) {
         if (await fileExists(candidate)) {
@@ -853,13 +978,13 @@ export async function removeAgent(targetDir: string): Promise<RemoveResult> {
 // Agent source location
 //
 // In production: __dirname = server/dist/utils/agent/
-//                pkg root  = ../../../../   → codetraxisAgent-dist/ at root
+//                pkg root  = ../../../../   → codeIntusAgent-dist/ at root
 // In dev (ts-node): __dirname = server/src/utils/agent/
-//                   pkg root  = ../../../../   → codetraxisAgent-dist/ at root (if built)
-//                   fallback to codetraxisAgent/ for hot reload
+//                   pkg root  = ../../../../   → codeIntusAgent-dist/ at root (if built)
+//                   fallback to codeIntusAgent/ for hot reload
 // ─────────────────────────────────────────────────────────────────────────────
 
-const AGENT_SRC_DIR = path.resolve(__dirname, "../../../../codetraxisAgent-dist");
+const AGENT_SRC_DIR = path.resolve(__dirname, "../../../../codeIntusAgent-dist");
 
 // ─── Read agent source file and apply substitutions ──────────────────────────
 // Agent files are pre-compiled from TypeScript to clean JavaScript via tsc.
@@ -868,11 +993,13 @@ async function readAgentFile(
   relativePath: string,
   port: string,
   projectId: string,
+  kind?: ProjectKind,
 ): Promise<string> {
-  // codetraxisAgent-dist/ contains .js files compiled from .ts sources
+  // codeIntusAgent-dist/ contains .js files compiled from .ts sources
   const jsPath = relativePath.replace(/\.ts$/, ".js");
   const fullPath = path.join(AGENT_SRC_DIR, jsPath);
   let src = await fs.readFile(fullPath, "utf-8");
+  if (kind === "nextjs") src = src.split("__CODEINTUS_FRAMEWORK__").join("next");
   src = src.split("__PORT__").join(port);
   src = src.split("__PROJECT_ID__").join(projectId);
   return src;
@@ -881,7 +1008,7 @@ async function readAgentFile(
 // ─────────────────────────────────────────────────────────────────────────────
 // Agent source — modular architecture
 //
-// Reads from codetraxisAgent-dist/ at package root and writes to target project:
+// Reads from codeIntusAgent-dist/ at package root and writes to target project:
 //   shared.ts/js
 //   interceptors/consoleInterceptor.ts/js
 //   interceptors/errorInterceptor.ts/js
@@ -890,26 +1017,44 @@ async function readAgentFile(
 //   index.ts/js   (with __PORT__ and __XHR_LINE__ substituted)
 // ─────────────────────────────────────────────────────────────────────────────
 
+async function generateAgentIndex(port: string, projectId: string, kind: ProjectKind): Promise<string> {
+  const xhrLine = kind === "expo" || kind === "react-native"
+    ? "setupXhrInterceptor(treeViewerBridge); // React Native uses XHR under the hood"
+    : "setupXhrInterceptor(treeViewerBridge);";
+  return (await readAgentFile("index.ts", port, projectId)).split("__XHR_LINE__").join(xhrLine);
+}
+
 async function writeAgentFiles(
   agentParentDir: string,
   serverPort: string,
   projectId: string,
   kind: ProjectKind,
 ): Promise<void> {
-  const agentDir        = path.join(agentParentDir, "codetraxisAgent");
+  const agentDir        = path.join(agentParentDir, "codeIntusAgent");
   const interceptorsDir = path.join(agentDir, "interceptors");
-  const isRn            = kind === "expo" || kind === "react-native";
 
-  // Always wipe the old agent folder first so stale .ts/.js files don't coexist
-  await fs.rm(agentDir, { recursive: true, force: true });
+  const marker = path.join(agentDir, ".codeintus-files.json");
+  const managed = kind !== "nextjs";
+  const previous = managed && await fileExists(marker) ? await fs.readFile(marker, "utf8") : null;
+  const hashes: Record<string, string> = previous ? JSON.parse(previous).hashes : {};
   await fs.mkdir(interceptorsDir, { recursive: true });
-
-  // shared
-  await fs.writeFile(
-    path.join(agentDir, "shared.js"),
-    await readAgentFile("shared.ts", serverPort, projectId),
-    "utf-8",
-  );
+  async function write(file: string, content: string) {
+    const dest = path.join(agentDir, file);
+    if (await fileExists(dest)) {
+      const current = await fs.readFile(dest);
+      if (current.equals(Buffer.from(content))) {
+        hashes[file] = digest(current);
+        return;
+      }
+      if (hashes[file] !== digest(current)) {
+        if (!hashes[file]) throw new Error("Cannot replace user-owned " + file);
+        return;
+      }
+    }
+    await fs.writeFile(dest, content);
+    hashes[file] = digest(Buffer.from(content));
+  }
+  await write("shared.js", await readAgentFile("shared.ts", serverPort, projectId, kind));
 
   // interceptors (core required set + any additional compiled interceptors in AGENT_SRC_DIR/interceptors)
   const requiredInterceptors = [
@@ -927,42 +1072,30 @@ async function writeAgentFiles(
     discoveredInterceptors = [];
   }
   const interceptorFiles = Array.from(new Set([...requiredInterceptors, ...discoveredInterceptors]));
-  for (const fileName of interceptorFiles) {
-    await fs.writeFile(
-      path.join(interceptorsDir, fileName),
-      await readAgentFile(`interceptors/${fileName}`, serverPort, projectId),
-      "utf-8",
-    );
+  for (const fileName of interceptorFiles.sort()) {
+    const file = "interceptors/" + fileName;
+    await write(file, await readAgentFile(file, serverPort, projectId));
   }
-
-  // index — substitute __XHR_LINE__ based on project kind
-  const xhrLine = isRn
-    ? "setupXhrInterceptor(treeViewerBridge); // React Native uses XHR under the hood"
-    : "setupXhrInterceptor(treeViewerBridge);";
-
-  let indexSrc = await readAgentFile("index.ts", serverPort, projectId);
-  indexSrc = indexSrc.split("__XHR_LINE__").join(xhrLine);
-
-  await fs.writeFile(path.join(agentDir, "index.js"), indexSrc, "utf-8");
-
-  // Add .eslintrc.js to suppress globalThis warnings in older projects
-  await fs.writeFile(
-    path.join(agentDir, ".eslintrc.js"),
-    `module.exports = { env: { es2020: true } };\n`,
-    "utf-8",
-  );
+  await write("index.js", await generateAgentIndex(serverPort, projectId, kind));
+  await write(".eslintrc.js", "module.exports = { env: { es2020: true } };\n");
+  const next = JSON.stringify({ hashes });
+  if (managed && next !== previous) await fs.writeFile(marker, next);
 }
 
+function isManagedBundle(source: string): boolean {
+  const match = /\/\/ codeintus sha256: ([a-f0-9]{64})\n$/.exec(source);
+  return !!match && digest(Buffer.from(source.slice(0, match.index))) === match[1];
+}
 
 /** Insert <script src="..."> just before </body> (or </head> as fallback). */
 function patchHtmlFile(html: string, scriptSrc: string): string {
   const tag = `<script src="${scriptSrc}"></script>`;
   if (html.includes(tag)) return html; // idempotent
   if (/<\/body>/i.test(html)) {
-    return html.replace(/<\/body>/i, `  ${tag}\n</body>`);
+    return html.replace(/<\/body>/i, `  ${tag}\n$&`);
   }
   if (/<\/head>/i.test(html)) {
-    return html.replace(/<\/head>/i, `  ${tag}\n</head>`);
+    return html.replace(/<\/head>/i, `  ${tag}\n$&`);
   }
   // No recognisable tags — just append
   return html + `\n${tag}\n`;
@@ -979,6 +1112,7 @@ async function buildHtmlAgentBundle(serverPort: string, projectId: string): Prom
   const error_   = await read("interceptors/errorInterceptor.ts");
   const fetch_   = await read("interceptors/fetchInterceptor.ts");
   const xhr_     = await read("interceptors/xhrInterceptor.ts");
+  const seo = await read("interceptors/seoInspector.ts");
 
   // Convert ESM exports to local variable assignments for IIFE context
   const strip = (src: string) =>
@@ -988,9 +1122,9 @@ async function buildHtmlAgentBundle(serverPort: string, projectId: string): Prom
       .replace(/^import[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, "")
       .replace(/^export\s+\{\s*\};\s*$/gm, "");
 
-  return `/**
- * codetraxis debug agent — standalone bundle (auto-generated, do not edit).
- * Injected into public/index.html via <script src="/codetraxisAgent.js">.
+  const bundle = `/**
+ * codeintus debug agent — standalone bundle (auto-generated, do not edit).
+ * Injected into public/index.html via <script src="/codeIntusAgent.js">.
  */
 (function () {
   'use strict';
@@ -998,6 +1132,10 @@ async function buildHtmlAgentBundle(serverPort: string, projectId: string): Prom
 ${strip(shared)}
 
   const _bridge = createTreeViewerBridge("${serverPort}", "${projectId}");
+  (function () {
+${strip(seo)}
+    setupSeoInspector(_bridge);
+  })();
   (function () {
 ${strip(console_)}
     setupConsoleInterceptor(_bridge);
@@ -1020,6 +1158,7 @@ ${strip(axiosCs_)}
   })();
 })();
 `;
+  return bundle + "// codeintus sha256: " + digest(Buffer.from(bundle)) + "\n";
 }
 
 export {};

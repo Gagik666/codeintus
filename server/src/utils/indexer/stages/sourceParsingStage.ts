@@ -4,7 +4,7 @@ import type {
   ParseCandidateRecord,
   ParseResultInput,
   StoredParseResultRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import { BabelParserAdapter } from "../parsers/babelParserAdapter";
 import {
   AST_NORMALIZATION_VERSION,

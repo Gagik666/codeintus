@@ -236,7 +236,7 @@ async function runBenchmarkTopology({
 
 async function main() {
   console.log("================================================================================");
-  console.log("  CODETRAXIS — PHASE 4.3 SERVER EVENT GATEWAY & BACKPRESSURE BENCHMARK SUITE");
+  console.log("  CODEINTUS — PHASE 4.3 SERVER EVENT GATEWAY & BACKPRESSURE BENCHMARK SUITE");
   console.log("================================================================================\n");
 
   const results = [];

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CodeTraxis — Phase 4.8: Temporarily Hide Redux from Debug Panel Verification Suite
+ * CodeIntus — Phase 4.8: Temporarily Hide Redux from Debug Panel Verification Suite
  *
  * Tests:
  * - Client parseDebugMessage legacy & batch suppression of redux.action, redux.state_diff, redux.snapshot

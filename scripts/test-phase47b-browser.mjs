@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CodeTraxis — Phase 4.7B: Real Google Chrome (CDP) End-to-End Validation
+ * CodeIntus — Phase 4.7B: Real Google Chrome (CDP) End-to-End Validation
  *
  * Exercises the full Home -> DebugPanel -> TimelineItem -> NetworkExpanded -> JsonOrText ->
  * useVirtualTimeline -> useTimelineExpansionState stack against real compiled production
@@ -203,7 +203,7 @@ try {
   );
   fs.writeFileSync(
     path.join(tmpProj, "src/main.tsx"),
-    `import "./codetraxisAgent";\nexport const ok = true;\n`
+    `import "./codeIntusAgent";\nexport const ok = true;\n`
   );
 
   const serverPort = await getFreePort();

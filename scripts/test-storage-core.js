@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.1: Rust Index Storage Core Integration & Crash Recovery Suite
+ * CodeIntus — Phase 5.1: Rust Index Storage Core Integration & Crash Recovery Suite
  *
  * Tests:
  *  - Section 10: Project Inventory integration (197 discovered project files, deduplication,
@@ -17,7 +17,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 // ── Child Crash Worker Mode ───────────────────────────────────────────────────
 if (process.argv.includes("--child-crash-worker")) {
@@ -121,14 +121,14 @@ function parseInventoryArg() {
   if (argIdx !== -1 && process.argv[argIdx + 1]) {
     return process.argv[argIdx + 1];
   }
-  return process.env.CODETRAXIS_INVENTORY_PATH || null;
+  return process.env.CODEINTUS_INVENTORY_PATH || null;
 }
 
 async function runSuite() {
-  console.log("=== CodeTraxis Phase 5.1 Storage Core Integration & Crash Recovery Suite ===\n");
+  console.log("=== CodeIntus Phase 5.1 Storage Core Integration & Crash Recovery Suite ===\n");
   assert.equal(core.isCoreAvailable(), true, "Rust core must be available");
 
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis_p51_suite_"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus_p51_suite_"));
   const dataDir = path.join(tempRoot, "appdata");
   const projectA = path.join(tempRoot, "proj_a");
   const projectB = path.join(tempRoot, "proj_b");
@@ -146,7 +146,7 @@ async function runSuite() {
   try {
     // 1. Path safety: reject placing DB inside target project root
     process.stdout.write("• Testing: Path containment & watcher isolation guard... ");
-    const insideDir = path.join(projectA, ".codetraxis");
+    const insideDir = path.join(projectA, ".codeintus");
     fs.mkdirSync(insideDir, { recursive: true });
     await assert.rejects(
       () => core.openProjectStorage(projectA, { dataDir: insideDir }),

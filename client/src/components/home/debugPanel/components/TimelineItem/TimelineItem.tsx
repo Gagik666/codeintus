@@ -6,7 +6,7 @@ import type {
   ConsoleEvent,
 } from "../../../../../redux/debugSlice/types";
 import { formatTime, formatDelta } from "../../utils/formatters";
-import { getTitleColor, getTitle, getPreview } from "../../utils/colors";
+import { getPreview } from "../../utils/colors";
 import type {
   NetTab,
   ResponseView,
@@ -71,9 +71,12 @@ const TimelineItemComponent: React.FC<TimelineItemProps> = ({
     };
   }, [event.id, event, isOpen, onMeasure]);
 
-  const title = getTitle(event);
+  const net = event.type === "network" ? event : null;
+  const title = net?.method ?? (event.type === "console" ? event.level : "NET");
+  const failed = net?.state === "error" || (net?.status ?? 0) >= 400;
+  const status = net?.status || (net?.transportState === "aborted" ? "aborted" : failed ? "failed" : "pending");
   const preview = getPreview(event);
-  const titleClr = getTitleColor(event);
+
   const delta = prevTs != null ? formatDelta(event.timestamp - prevTs) : null;
 
   return (
@@ -82,14 +85,16 @@ const TimelineItemComponent: React.FC<TimelineItemProps> = ({
       data-event-id={event.id}
       className={`${styles.item} ${isOpen ? styles.itemOpen : ""}`}
     >
-      <div className={styles.itemHeader} onClick={() => onToggle(event.id)}>
-        <span className={styles.timestamp}>{formatTime(event.timestamp)}</span>
-        <span className={styles.delta}>{delta ?? ""}</span>
-        <span className={styles.titleBadge} style={{ color: titleClr }}>
-          {title}
+      <button type="button" className={styles.itemHeader} aria-expanded={isOpen} onClick={() => onToggle(event.id)}>
+        <span className={styles.timestamp} title={delta ?? undefined}>{formatTime(event.timestamp)}</span>
+        <span className={styles.titleBadge} data-kind={title.toLowerCase()}>{title.toUpperCase()}</span>
+        <span className={styles.preview}>
+          {net && <span className={styles.status} data-failed={failed}>{status}</span>}
+          {net?.proxied && <span>Proxy</span>}
+          <span className={styles.path}>{preview}</span>
         </span>
-        {!isOpen && <span className={styles.preview}>{preview}</span>}
-        <span className={styles.spacer} />
+        <span className={styles.runtime}>{"runtime" in event && event.runtime === "server" ? "Server" : "Client"}</span>
+        <span className={styles.duration}>{net ? (net.duration != null ? Math.round(net.duration) + " ms" : "—") : delta}</span>
         <svg
           className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ""}`}
           width="16"
@@ -103,7 +108,7 @@ const TimelineItemComponent: React.FC<TimelineItemProps> = ({
         >
           <polyline points="6 9 12 15 18 9" />
         </svg>
-      </div>
+      </button>
       {isOpen && (
         <>
           {event.type === "network" && (

@@ -4,12 +4,14 @@ import type { AppDispatch } from "../redux/Store";
 import {
   addEventsBatch,
   setConnectionStatus,
+  setRuntimes,
   recordStreamGap,
   setDisconnectReason,
 } from "../redux/debugSlice/DebugSlice";
 import type {
-  DebugEvent,
+  RuntimeEvent as DebugEvent,
   StreamGapSummary,
+  RuntimeInfo,
 } from "../redux/debugSlice/types";
 import { smartAxios } from "../axios/axios";
 
@@ -40,6 +42,7 @@ export interface StreamGapMessage {
 
 export type ParsedDebugMessage =
   | { kind: "control" }
+  | { kind: "runtimes"; runtimes: RuntimeInfo[] }
   | { kind: "gap"; gap: StreamGapSummary }
   | { kind: "batch"; events: DebugEvent[] }
   | { kind: "legacy"; event: DebugEvent }
@@ -54,6 +57,9 @@ export function parseDebugMessage(raw: string): ParsedDebugMessage {
     }
 
     if (parsed.kind === "protocol_control") {
+      if (parsed.action === "runtimes" && Array.isArray(parsed.runtimes)) {
+        return { kind: "runtimes", runtimes: parsed.runtimes.slice(0, 32) };
+      }
       if (parsed.action === "stream_gap") {
         return {
           kind: "gap",
@@ -182,16 +188,20 @@ export const useDebugSocket = (enabled: boolean) => {
               kind: "protocol_control",
               action: "viewer_hello",
               protocolVersion: 2,
-              capabilities: ["event_batch_v1"],
+              capabilities: ["event_batch_v1", "runtime_info_v1"],
             }),
           );
         } catch { /* ignore */ }
       };
 
       ws.onmessage = (e) => {
-        if (typeof e.data !== "string") return;
+        if (disposed || typeof e.data !== "string") return;
         const parsed = parseDebugMessage(e.data);
         if (parsed.kind === "control" || parsed.kind === "invalid" || parsed.kind === "ignored") {
+          return;
+        }
+        if (parsed.kind === "runtimes") {
+          dispatch(setRuntimes(parsed.runtimes));
           return;
         }
         if (parsed.kind === "gap") {
@@ -216,8 +226,8 @@ export const useDebugSocket = (enabled: boolean) => {
 
       ws.onclose = (event: CloseEvent) => {
         flushLegacyBuffer();
-        dispatch(setConnectionStatus("disconnected"));
         if (disposed) return;
+        dispatch(setConnectionStatus("disconnected"));
 
         if (event.code === 1011 || event.reason === "slow_consumer") {
           dispatch(

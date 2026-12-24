@@ -50,7 +50,7 @@ const files = {
   "dynamic.ts": "export const dynamicAction = resolveAtRuntime();",
   "cycleA.ts": "export {cycleAction} from './cycleB';",
   "cycleB.ts": "export {cycleAction} from './cycleA';",
-  "slice.ts": "import { createSlice as make } from '@reduxjs/toolkit'; import { updates as table } from './updates'; const slice = make({reducers:table}); export const {addDraft,replaceDraft,removeDraft} = slice.actions;",
+  "slice.ts": "import { createSlice as make } from '@reduxjs/toolkit'; import { updates as table } from './updates'; const slice = make({reducers:table}); export const {addDraft,replaceDraft,removeDraft} = slice.actions;\nexport function unrelated() { const addDraft = 13; return addDraft; }",
   "lines.ts": ["export const safe = 1;", "const key = `-----BEGIN PRIVATE KEY-----",
     "fixture-private-value", "-----END PRIVATE KEY-----`;", "export const last = 3;", ""].join("\n"),
 };
@@ -63,6 +63,47 @@ exports.prepare = root => {
   fs.writeFileSync(manifestPath,JSON.stringify(manifest));
   for (const [file, source] of Object.entries(files)) fs.writeFileSync(path.join(root,file),source);
 };
+
+async function compareSymbol(request,binding,target,maxBytes,expected) {
+  let comparison;
+  for (const [name,args] of [
+    ["inspect_symbol",{symbolId:binding.symbolId,view:"implementation",maxBytes}],
+    ["inspect_file",{focus:{symbolId:binding.symbolId,task:"Verify implementation",maxBytes}}],
+  ]) {
+    let response=await request(name,args);
+    const excerpts=[],sizes=[];
+    for (;;) {
+      assert.ok(!response.isError,response.content[0].text);
+      const size=Buffer.byteLength(JSON.stringify(response));
+      assert.ok(size<=maxBytes,size+" > "+maxBytes);
+      sizes.push(size);
+      const page=JSON.parse(response.content[0].text);
+      if (sizes.length===1 && name==="inspect_symbol") {
+        assert.equal(page.symbol.symbolId,binding.symbolId);
+        assert.equal(page.implementation.status,"resolved");
+        assert.equal(page.implementation.relationKind,"redux_case_reducer");
+        if (expected) assert.deepEqual(page.implementation,expected);
+      }
+      for (const {kind,item} of page.evidence) {
+        assert.equal(kind,"excerpt");
+        assert.equal(item.relativePath,target);
+        if (expected) {
+          assert.equal(item.symbolId,expected.symbolId);
+          assert.equal(item.sourceFingerprint,expected.sourceFingerprint);
+          assert.ok(item.startLine>=expected.startLine && item.endLine<=expected.endLine);
+        }
+        excerpts.push(item);
+      }
+      if (!page.nextCursor) break;
+      assert.ok(sizes.length<50);
+      response=await request("continue",{cursor:page.nextCursor});
+    }
+    assert.ok(excerpts.length);
+    if (comparison) assert.deepEqual(excerpts,comparison);
+    comparison=excerpts;
+    console.log(binding.name,name,maxBytes,"MCP result bytes by call",sizes);
+  }
+}
 
 exports.run = async ({tool,request,rest,root}) => {
   for (const [file,names,target] of [["origin.ts",["localAction"],"actual.ts"],["barrel.ts",["forwarded"],"actual.ts"],["slice.ts",["addDraft","replaceDraft","removeDraft"],"updates.ts"]]) {
@@ -85,6 +126,26 @@ exports.run = async ({tool,request,rest,root}) => {
       assert.deepEqual([...found].sort(),[...names].sort());
     }
   }
+  for (const [file,status] of [["slice.ts","resolved"],["actions.ts","unverified"]]) {
+    const matches=(await tool("find_symbols",{query:"addDraft",exact:true})).matches;
+    const binding=matches.find(match=>match.relativePath===file && match.lineRange.startLine===1);
+    assert.ok(binding);
+    const result=await tool("inspect_symbol",{symbolId:binding.symbolId,view:"implementation"});
+    assert.equal(result.implementation.status,status);
+    const route="/symbols/"+binding.symbolId+"?projectId="+result.project.projectId+"&view=implementation";
+    const restResult=await (await rest(route)).json();
+    assert.deepEqual(restResult.implementation,result.implementation);
+    assert.deepEqual(restResult.evidence,result.evidence);
+    if (file==="slice.ts") {
+      const shadow=matches.find(match=>match.relativePath===file && match.lineRange.startLine===2);
+      assert.ok(shadow);
+      const local=await tool("inspect_symbol",{symbolId:shadow.symbolId,view:"implementation"});
+      assert.equal(local.implementation.status,"unverified");
+    }
+    if (status==="resolved") for (const maxBytes of [1600,8800]) await compareSymbol(request,binding,"updates.ts",maxBytes,result.implementation);
+    else assert.deepEqual(result.requirements.unverified,["addDraft"]);
+  }
+  assert.ok((await request("inspect_file",{relativePath:"lines.ts",range:{startLine:1,endLine:2}})).isError);
   let calls=0;
   const cases = [
     ["updates.ts","Inspect addDraft, replaceDraft and removeDraft reducer implementations", ["addDraft","replaceDraft","removeDraft"]],
@@ -187,7 +248,7 @@ exports.run = async ({tool,request,rest,root}) => {
     assert.equal(exact.evidence[0].item.redaction.redacted,false);
     const error=async (start,finish)=>JSON.parse((await request("inspect_file",inspectRange(file,start,finish))).content[0].text).error;
     assert.deepEqual((await error(1,end+7)).details,{availableRange:{startLine:1,endLine:end},suggestedRange:{startLine:1,endLine:end}});
-    assert.equal((await error(end+2,end+3)).code,"EXCERPT_UNAVAILABLE");
+    assert.deepEqual((await error(end+2,end+3)).details.suggestedRange,{startLine:end,endLine:end});
     assert.ok((await request("inspect_file",inspectRange(file,5,2))).isError);
   }
   const inside=await tool("inspect_file",inspectRange("lines.ts",3,3));
@@ -196,12 +257,12 @@ exports.run = async ({tool,request,rest,root}) => {
   console.log("PASS independent focused native MCP/REST fixtures; continuation calls:",calls);
 };
 
-// Snapshot metadata belongs outside the repository.
+// The optional replay uses a private manifest kept outside the published sources.
 let replay;
 exports.prepareSnapshot = (root,snapshot) => {
-  assert.ok(process.env.CODETRAXIS_REPLAY_MANIFEST, "Set a trusted external snapshot manifest");
-  replay = require(path.resolve(process.env.CODETRAXIS_REPLAY_MANIFEST)).files;
-  for (const {file,hash} of replay) {
+  assert.ok(process.env.CODEINTUS_REPLAY_MANIFEST, "Set CODEINTUS_REPLAY_MANIFEST to a trusted external snapshot manifest");
+  replay = require(path.resolve(process.env.CODEINTUS_REPLAY_MANIFEST));
+  for (const {file,hash} of replay.files) {
     const source = fs.readFileSync(path.join(snapshot,file));
     assert.equal(createHash("sha256").update(source).digest("hex"),hash,file+" differs from the snapshot manifest");
     const dest = path.join(root,file);
@@ -211,7 +272,21 @@ exports.prepareSnapshot = (root,snapshot) => {
 };
 
 exports.runSnapshot = async request => {
-  for (const test of replay) for (const maxBytes of [test.maxBytes,1600]) {
+  for (const [index,name] of replay.symbols.entries()) {
+    const matches=JSON.parse((await request("find_symbols",{query:name,exact:true})).content[0].text).matches;
+    const binding=matches.find(s=>s.relativePath===replay.files[2].file);
+    assert.ok(binding,name);
+    const r=await request("inspect_symbol",{symbolId:binding.symbolId});
+    assert.ok(!r.isError);
+    const legacy=JSON.parse(r.content[0].text);
+    assert.equal(legacy.implementation.status,"resolved");
+    assert.equal(legacy.symbol.symbolId,binding.symbolId);
+    assert.equal(legacy.implementation.sourceFingerprint,replay.files[3].hash);
+    assert.deepEqual([legacy.implementation.startLine,legacy.implementation.endLine],replay.files[2].ranges[index]);
+    for (const maxBytes of [8800,1600]) await compareSymbol(request,binding,replay.files[2].target,maxBytes,legacy.implementation);
+    console.log(name,"symbol default MCP result bytes",Buffer.byteLength(JSON.stringify(r)),"binding",binding.kind,binding.lineRange);
+  }
+  for (const test of replay.files) for (const maxBytes of [test.maxBytes,1600]) {
     let response = await request("inspect_file",{relativePath:test.file,view:"focused",
       focus:{task:test.task,obligation:test.obligation,maxBytes}});
     const lines = new Set();
@@ -226,7 +301,7 @@ exports.runSnapshot = async request => {
       assert.ok(pages<100);
       for (const row of page.evidence.filter(row=>row.kind==="excerpt")) {
         assert.equal(row.item.relativePath,test.target ?? test.file);
-        assert.equal(row.item.sourceFingerprint,test.target ? replay.find(x=>x.file===test.target).hash : test.hash);
+        assert.equal(row.item.sourceFingerprint,test.target ? replay.files.find(x=>x.file===test.target).hash : test.hash);
         for (let line=row.item.startLine; line<=row.item.endLine; line++) {
           assert.ok(!lines.has(line),"overlapping citation at "+line);
           lines.add(line);

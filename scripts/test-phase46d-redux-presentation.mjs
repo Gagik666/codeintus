@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 
 const CHROME_BIN = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const DIST_AGENT_DIR = path.resolve(process.cwd(), "codetraxisAgent-dist");
+const DIST_AGENT_DIR = path.resolve(process.cwd(), "codeIntusAgent-dist");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function getFreePort() {
@@ -140,7 +140,7 @@ let bridge = null;
 try {
   fs.mkdirSync(path.join(tmpProj, "src"), { recursive: true });
   fs.writeFileSync(path.join(tmpProj, "package.json"), JSON.stringify({ name: "p46d-target", version: "1.0.0" }));
-  fs.writeFileSync(path.join(tmpProj, "src/main.tsx"), `import "./codetraxisAgent";\nexport const ok = true;\n`);
+  fs.writeFileSync(path.join(tmpProj, "src/main.tsx"), `import "./codeIntusAgent";\nexport const ok = true;\n`);
 
   const serverPort = await getFreePort();
   const cdpPort = await getFreePort();
@@ -207,7 +207,7 @@ try {
   const parsedUrl = new URL(debugWsEvent?.params?.url || `ws://localhost:${serverPort}/debug`);
   const projectId = parsedUrl.searchParams.get("projectId") || "default";
 
-  // Connect real compiled codetraxisAgent bridge sending synthetic Redux events mixed with Console/Network
+  // Connect real compiled codeIntusAgent bridge sending synthetic Redux events mixed with Console/Network
   agentTmp = prepareAgentTempDir(serverPort, projectId);
   const { createTreeViewerBridge } = await import(
     pathToFileURL(path.join(agentTmp, "shared.js")).href

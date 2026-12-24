@@ -68,10 +68,10 @@ function sha256Digest(value: string): Buffer {
 
 // Capture the operator's setting before the dashboard loads a project's .env.
 // Each manual test arm can keep its descriptor, credentials and traces private.
-const operatorRuntimeDir = process.env.CODETRAXIS_RUNTIME_DIR;
+const operatorRuntimeDir = process.env.CODEINTUS_RUNTIME_DIR;
 export function getDefaultLocalRuntimeDir(): string {
-  if (!operatorRuntimeDir) return path.join(os.homedir(), ".codetraxis");
-  if (!path.isAbsolute(operatorRuntimeDir)) throw Error("CODETRAXIS_RUNTIME_DIR must be an absolute path.");
+  if (!operatorRuntimeDir) return path.join(os.homedir(), ".codeintus");
+  if (!path.isAbsolute(operatorRuntimeDir)) throw Error("CODEINTUS_RUNTIME_DIR must be an absolute path.");
   return operatorRuntimeDir;
 }
 
@@ -94,7 +94,7 @@ function writeOwnerOnlyJson(filePath: string, data: LocalRuntimeDescriptorFile):
 export function initializeLocalApiSecurity(
   options: InitializeLocalApiSecurityOptions = {}
 ): LocalApiSecurityConfig {
-  const envToken = process.env.CODETRAXIS_LOCAL_API_TOKEN?.trim();
+  const envToken = process.env.CODEINTUS_LOCAL_API_TOKEN?.trim();
   const explicitToken = options.token?.trim();
   const token = explicitToken || envToken || crypto.randomBytes(24).toString("base64url");
   const tokenSource: "env" | "ephemeral" = explicitToken || envToken ? "env" : "ephemeral";
@@ -293,7 +293,7 @@ export function enforceLocalApiHttpSecurity(
     res.status(403).json({
       error: {
         code: "ACCESS_DENIED",
-        message: "Forbidden Host header for local CodeTraxis query API.",
+        message: "Forbidden Host header for local CodeIntus query API.",
         retryable: false,
       },
     });
@@ -305,7 +305,7 @@ export function enforceLocalApiHttpSecurity(
     res.status(403).json({
       error: {
         code: "ACCESS_DENIED",
-        message: "Forbidden Origin header for local CodeTraxis query API.",
+        message: "Forbidden Origin header for local CodeIntus query API.",
         retryable: false,
       },
     });
@@ -313,11 +313,11 @@ export function enforceLocalApiHttpSecurity(
   }
 
   if (Date.now() > config.expiresAtMs) {
-    res.setHeader("WWW-Authenticate", 'Bearer realm="codetraxis-local-api", error="invalid_token"');
+    res.setHeader("WWW-Authenticate", 'Bearer realm="codeintus-local-api", error="invalid_token"');
     res.status(401).json({
       error: {
         code: "UNAUTHORIZED",
-        message: "Local CodeTraxis runtime credential has expired. Restart CodeTraxis or refresh runtime credentials.",
+        message: "Local CodeIntus runtime credential has expired. Restart CodeIntus or refresh runtime credentials.",
         retryable: false,
         details: { expired: true },
       },
@@ -328,7 +328,7 @@ export function enforceLocalApiHttpSecurity(
   const authHeader =
     typeof req.headers.authorization === "string" ? req.headers.authorization : undefined;
   if (!verifyBearerToken(authHeader, config.token) && !verifyAdditionalBearer?.(authHeader)) {
-    res.setHeader("WWW-Authenticate", 'Bearer realm="codetraxis-local-api"');
+    res.setHeader("WWW-Authenticate", 'Bearer realm="codeintus-local-api"');
     res.status(401).json({
       error: {
         code: "UNAUTHORIZED",

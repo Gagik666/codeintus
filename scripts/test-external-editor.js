@@ -141,7 +141,7 @@ async function runTests() {
       source: "env_config",
     });
     assert.equal(detectPreferredEditorFromEnv({ EDITOR: "code; rm -rf /" }), null);
-    assert.equal(detectPreferredEditorFromEnv({ CODETRAXIS_EDITOR: "zed" }), "zed");
+    assert.equal(detectPreferredEditorFromEnv({ CODEINTUS_EDITOR: "zed" }), "zed");
     assert.deepEqual(FALLBACK_EDITOR_PRIORITY, [
       "vscode",
       "cursor",
@@ -383,7 +383,7 @@ async function runTests() {
       "GET",
       "/session",
       {},
-      { origin: "http://127.0.0.1:3333", "x-codetraxis-client": "web-ui" }
+      { origin: "http://127.0.0.1:3333", "x-codeintus-client": "web-ui" }
     );
     assert.equal(okProd.status, 200);
     assert.equal(okProd.body.token, "secret-cap-token");
@@ -395,7 +395,7 @@ async function runTests() {
       "GET",
       "/session",
       {},
-      { origin: "http://localhost:5173", "x-codetraxis-client": "web-ui" }
+      { origin: "http://localhost:5173", "x-codeintus-client": "web-ui" }
     );
     assert.equal(okDev.status, 200);
     assert.equal(okDev.body.token, "secret-cap-token");
@@ -404,7 +404,7 @@ async function runTests() {
       "GET",
       "/session",
       {},
-      { origin: "http://localhost:5173", "x-codetraxis-client": "web-ui" }
+      { origin: "http://localhost:5173", "x-codeintus-client": "web-ui" }
     );
     assert.equal(devBlockedInProd.status, 403);
 
@@ -416,7 +416,7 @@ async function runTests() {
           "GET",
           "/session",
           {},
-          { origin: "http://127.0.0.1:4444", "x-codetraxis-client": "web-ui" }
+          { origin: "http://127.0.0.1:4444", "x-codeintus-client": "web-ui" }
         )
       ).status,
       403
@@ -430,7 +430,7 @@ async function runTests() {
           "GET",
           "/session",
           {},
-          { origin: "http://localhost:3333", "x-codetraxis-client": "web-ui" }
+          { origin: "http://localhost:3333", "x-codeintus-client": "web-ui" }
         )
       ).status,
       403
@@ -450,7 +450,7 @@ async function runTests() {
           "GET",
           "/session",
           {},
-          { origin: "https://127.0.0.1:3333", "x-codetraxis-client": "web-ui" }
+          { origin: "https://127.0.0.1:3333", "x-codeintus-client": "web-ui" }
         )
       ).status,
       403
@@ -464,7 +464,7 @@ async function runTests() {
           "GET",
           "/session",
           {},
-          { origin: "http://localhost:9999", "x-codetraxis-client": "web-ui" }
+          { origin: "http://localhost:9999", "x-codeintus-client": "web-ui" }
         )
       ).status,
       403
@@ -480,7 +480,7 @@ async function runTests() {
           "GET",
           "/session",
           {},
-          { origin: "https://evil.example", "x-codetraxis-client": "web-ui" }
+          { origin: "https://evil.example", "x-codeintus-client": "web-ui" }
         )
       ).status,
       403
@@ -492,7 +492,7 @@ async function runTests() {
           "GET",
           "/session",
           {},
-          { origin: "null", "x-codetraxis-client": "web-ui" }
+          { origin: "null", "x-codeintus-client": "web-ui" }
         )
       ).status,
       403
@@ -506,13 +506,13 @@ async function runTests() {
           "GET",
           "/session",
           {},
-          { "x-codetraxis-client": "web-ui" }
+          { "x-codeintus-client": "web-ui" }
         )
       ).status,
       403
     );
 
-    // 9. Spoofed X-CodeTraxis-Client header -> insufficient without allowed Origin
+    // 9. Spoofed X-CodeIntus-Client header -> insufficient without allowed Origin
     assert.equal(
       (
         await invokeRouter(
@@ -522,7 +522,7 @@ async function runTests() {
           {},
           {
             origin: "http://localhost:8888",
-            "x-codetraxis-client": "web-ui",
+            "x-codeintus-client": "web-ui",
             "sec-fetch-site": "same-site",
           }
         )

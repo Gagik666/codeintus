@@ -45,16 +45,16 @@ export const FileViewer = () => {
 
   if (loading) {
     return (
-      <div className={styles.loading} style={{ color: COLORS.secondaryText }}>
-        Загрузка...
+      <div className={styles.loading} role="status">
+        Loading file…
       </div>
     );
   }
 
   if (!file) {
     return (
-      <div className={styles.empty} style={{ color: COLORS.secondaryText }}>
-        Выберите файл для просмотра
+      <div className={styles.empty}>
+        Select a file to preview
       </div>
     );
   }

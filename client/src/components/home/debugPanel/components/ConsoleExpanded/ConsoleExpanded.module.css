@@ -1,18 +1,11 @@
 .expanded {
-  padding: 0 40px 28px 40px;
-  animation: fadeUp 0.2s ease;
-  word-break: break-all;
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  padding:16px var(--gutter, 16px);
+  overflow-wrap:anywhere;
+  background:#121d2b;
+  border-top:1px solid #324459;
+  color:#d3deed;
+  max-width:100%;
+  overflow:auto;
 }
 
 .argRow {

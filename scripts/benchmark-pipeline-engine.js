@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.2: Pipeline Engine Performance Validation (Benchmark-only stages)
+ * CodeIntus — Phase 5.2: Pipeline Engine Performance Validation (Benchmark-only stages)
  *
  * Measures scheduler overhead, SQLite v2 stage-state persistence, deterministic
  * fingerprint calculation, invalidation burst coalescing, recovery time, RAM, and
@@ -15,7 +15,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   WatcherInvalidationAdapter,
@@ -236,7 +236,7 @@ async function main() {
   const outIdx = process.argv.indexOf("--out");
   const outPath = outIdx !== -1 ? process.argv[outIdx + 1] : null;
 
-  console.log("=== CodeTraxis Phase 5.2 Pipeline Engine Benchmark ===");
+  console.log("=== CodeIntus Phase 5.2 Pipeline Engine Benchmark ===");
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ct_p52_bench_"));
 
   try {

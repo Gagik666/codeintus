@@ -3,7 +3,7 @@
 "use strict";
 
 /**
- * CodeTraxis — Phase E.1: Relationship Resolution and Verification Regression Suite
+ * CodeIntus — Phase E.1: Relationship Resolution and Verification Regression Suite
  *
  * Tests all required invariants:
  * 1. Relevant relationship located beyond the first 6 candidates.
@@ -22,22 +22,22 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const serverDist = process.env.CODETRAXIS_SERVER_DIST
-  ? path.resolve(process.env.CODETRAXIS_SERVER_DIST)
+const serverDist = process.env.CODEINTUS_SERVER_DIST
+  ? path.resolve(process.env.CODEINTUS_SERVER_DIST)
   : path.resolve(__dirname, "../server/dist");
 
 const { ProjectLifecycleController } = require(path.join(serverDist, "utils/indexer/projectLifecycle"));
 const { ProjectQueryService } = require(path.join(serverDist, "skills/projectQueryService"));
 const { verifyRelationshipSites } = require(path.join(serverDist, "utils/indexer/knowledge/relationshipVerification"));
 const { ContextSourceReadCache } = require(path.join(serverDist, "utils/indexer/knowledge/sourceExcerptReader"));
-const core = require(path.join(serverDist, "native/codetraxisCore"));
+const core = require(path.join(serverDist, "native/codeIntusCore"));
 
 function sha256(text) {
   return createHash("sha256").update(text).digest("hex");
 }
 
 async function testBeyondSixAndVariableCallablesAndTwoHopAndFreshness() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase-e1-core-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase-e1-core-"));
   const project = path.join(tmp, "app");
   const dataDir = path.join(tmp, "db");
   fs.mkdirSync(path.join(project, "src"), { recursive: true });
@@ -363,7 +363,7 @@ async function testBeyondSixAndVariableCallablesAndTwoHopAndFreshness() {
 }
 
 async function testHighDegreePaginatedReferenceVerification() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase-e1-highdeg-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase-e1-highdeg-"));
   const project = path.join(tmp, "app");
   const dataDir = path.join(tmp, "db");
   fs.mkdirSync(path.join(project, "src"), { recursive: true });

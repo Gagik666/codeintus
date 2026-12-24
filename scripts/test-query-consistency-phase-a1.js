@@ -3,7 +3,7 @@
 "use strict";
 
 /**
- * CodeTraxis — Phase A.1 Query Consistency Regression Suite
+ * CodeIntus — Phase A.1 Query Consistency Regression Suite
  *
  * Verifies:
  * 1. All 15 index-reading ContextQueryKernel endpoints succeed when idle.
@@ -14,7 +14,7 @@
  *    preserves source fingerprint verification (SOURCE_SNAPSHOT_CHANGED).
  * 5. Single-call multi-statement literal search never returns torn COUNT(*) vs rows.
  *
- * Set CODETRAXIS_SERVER_DIST to test an isolated build directory without touching
+ * Set CODEINTUS_SERVER_DIST to test an isolated build directory without touching
  * production server/dist artifacts.
  */
 
@@ -24,11 +24,11 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const serverDist = process.env.CODETRAXIS_SERVER_DIST
-  ? path.resolve(process.env.CODETRAXIS_SERVER_DIST)
+const serverDist = process.env.CODEINTUS_SERVER_DIST
+  ? path.resolve(process.env.CODEINTUS_SERVER_DIST)
   : path.resolve(__dirname, "../server/dist");
 
-const core = require(path.join(serverDist, "native/codetraxisCore.js"));
+const core = require(path.join(serverDist, "native/codeIntusCore.js"));
 const { ContextQueryKernel } = require(path.join(serverDist, "skills/projectQueryService.js"));
 const { ProjectGraphQueryService } = require(path.join(serverDist, "utils/indexer/graph/projectGraphQuery.js"));
 const { ProjectKnowledgeService } = require(path.join(serverDist, "utils/indexer/knowledge/contextBuilder.js"));
@@ -487,7 +487,7 @@ async function assertRejectsConcurrentWrite(label, runQuery, performWrite) {
 
 async function main() {
   assert.equal(core.isCoreAvailable(), true, "Rust core required");
-  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase-a1-reg-"));
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase-a1-reg-"));
   const root = path.join(tmpBase, "proj");
   const dataDir = path.join(tmpBase, "data");
   fs.mkdirSync(root, { recursive: true });

@@ -40,7 +40,7 @@ export function getClientSkillDir(projectRoot: string, client: SupportedSkillCli
 }
 
 export function getDefaultGeneratedBundleDir(projectRoot: string): string {
-  return path.join(path.resolve(projectRoot), ".codetraxis", "skills", SKILL_NAME);
+  return path.join(path.resolve(projectRoot), ".codeintus", "skills", SKILL_NAME);
 }
 
 function retireLegacyRuntime(projectRoot: string): void {
@@ -131,19 +131,19 @@ export function installSkillForClients(options: {
         `Security: Refusing to install into '${targetDir}' because it contains symbolic links (${inspection.symlinkEntries.join(", ")}).`
       );
     }
-    if (inspection.exists && !inspection.isOwnedByCodeTraxis && !options.force) {
+    if (inspection.exists && !inspection.isOwnedByCodeIntus && !options.force) {
       throw new Error(
         `Refusing to overwrite existing custom Skill at '${targetDir}'. Pass --force to replace.`
       );
     }
-    if (inspection.modifiedManagedFiles.length > 0 && inspection.isOwnedByCodeTraxis && !options.force) {
+    if (inspection.modifiedManagedFiles.length > 0 && inspection.isOwnedByCodeIntus && !options.force) {
       throw new Error(
         `Refusing to overwrite user-modified files in '${targetDir}' (${inspection.modifiedManagedFiles.join(", ")}). Pass --force to replace.`
       );
     }
   }
 
-  // Group clients by targetDir so shared directories (e.g. codex + antigravity -> .agents/skills/codetraxis) install cleanly without duplicate writes
+  // Group clients by targetDir so shared directories (e.g. codex + antigravity -> .agents/skills/codeintus) install cleanly without duplicate writes
   const clientsByDir = new Map<string, SupportedSkillClient[]>();
   for (const client of clients) {
     const dir = getClientSkillDir(projectRoot, client);
@@ -239,7 +239,7 @@ export function updateInstalledSkills(options: {
 
   if (targetClients.length === 0) {
     throw new Error(
-      `No installed CodeTraxis Skills found under '${projectRoot}'. Run 'codetraxis skill install --client <codex|claude|cursor|kiro|antigravity|all>' first.`
+      `No installed CodeIntus Skills found under '${projectRoot}'. Run 'codeintus skill install --client <codex|claude|cursor|kiro|antigravity|all>' first.`
     );
   }
 
@@ -370,7 +370,7 @@ export function uninstallSkillForClients(options: {
     const meta = readExistingSkillMetadata(targetDir);
     if (!meta) {
       throw new Error(
-        `Refusing to uninstall '${targetDir}': not managed by CodeTraxis (missing codetraxis-managed-skill metadata). Remove manually if intended.`
+        `Refusing to uninstall '${targetDir}': not managed by CodeIntus (missing codeintus-managed-skill metadata). Remove manually if intended.`
       );
     }
 
@@ -400,7 +400,7 @@ export function uninstallSkillForClients(options: {
     const remainingClients = currentClients.filter((c) => c !== client);
 
     // Reference-counted shared directory protection: if another client (e.g. antigravity vs codex)
-    // still requires .agents/skills/codetraxis, ONLY remove this client's ownership reference!
+    // still requires .agents/skills/codeintus, ONLY remove this client's ownership reference!
     if (remainingClients.length > 0) {
       if (!options.dryRun) {
         const metaPath = path.join(targetDir, "metadata.json");
@@ -553,7 +553,7 @@ export async function getSkillStatusReport(options: {
           const resp = await fetch(`${desc.baseUrl}/status`, {
             headers: {
               Authorization: `Bearer ${desc.token}`,
-              "X-CodeTraxis-Client": "codetraxis-cli",
+              "X-CodeIntus-Client": "codeintus-cli",
             },
             signal: AbortSignal.timeout(2000),
           });

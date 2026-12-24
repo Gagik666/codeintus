@@ -15,7 +15,7 @@ const {initializeLocalApiSecurity, LocalNavigationAccess, createSkillsHttpRouter
 async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(),"ct-mcp-"));
   const root = path.join(tmp,"fixture"), runtimeDir=path.join(tmp,"private"), dataDir=path.join(tmp,"index");
-  fs.cpSync(path.resolve(__dirname,"../eval/phase81/benchmark-workspace"),root,{recursive:true});
+  fs.cpSync(path.resolve(__dirname,"./fixtures/phase81/benchmark-workspace"),root,{recursive:true});
   const focusedDelivery = process.argv.includes("--focused-delivery") ? require("./test-focused-delivery.cjs") : null;
   focusedDelivery?.prepare(root);
   const snapshotArg = process.argv.indexOf("--snapshot");
@@ -55,7 +55,7 @@ async function main() {
     const integration=async ()=>(await (await fetch(host+"/api/agent/integrations")).json()).mcp;
     const rest=async (route,body)=>fetch(host+"/api/navigation/v1"+route,body?{method:"POST",
       headers:{"Content-Type":"application/json"},body:JSON.stringify({projectId,...body})}:{});
-    const request=async (name,args={})=>client.callTool({name:"codetraxis_"+name,arguments:args});
+    const request=async (name,args={})=>client.callTool({name:"codeintus_"+name,arguments:args});
     const tool=async (name,args={})=>{
       const r=await request(name,args);
       assert.ok(!r.isError,JSON.stringify(r)); return JSON.parse(r.content[0].text);
@@ -64,7 +64,7 @@ async function main() {
     assert.equal(first.mcp?.probeVerified,true,JSON.stringify(first));
     assert.equal((await integration()).state,"configured");
     assert.equal((await rest("/status?projectId="+projectId)).status,403);
-    const saved=fs.readFileSync(config,"utf8"), entry=JSON.parse(saved).mcpServers.codetraxis;
+    const saved=fs.readFileSync(config,"utf8"), entry=JSON.parse(saved).mcpServers.codeintus;
     assert.equal((await manage("mcp")).mcp.probeVerified,true);
     assert.equal(fs.readFileSync(config,"utf8"),saved);
     const transport=new StdioClientTransport({...entry,stderr:"ignore"});
@@ -124,7 +124,7 @@ async function main() {
     localNavigation.enable(otherId);
     assert.equal((await rest("/status?projectId="+otherId)).status,200);
     const foreign=await fetch(host+"/api/navigation/v1/status?projectId="+otherId,{headers:{
-      "X-CodeTraxis-Transport":"mcp",Authorization:"Bearer "+binding.token}});
+      "X-CodeIntus-Transport":"mcp",Authorization:"Bearer "+binding.token}});
     assert.equal(foreign.status,403);
     assert.ok(!(await rest("/context/continue",{projectId:otherId,cursor})).ok);
     const navLog=path.join(runtimeDir,"mcp",projectId+".navigation.jsonl");
@@ -159,9 +159,9 @@ async function main() {
     await tool("status");
     assert.deepEqual([navLog,mcpLog].map(p=>fs.statSync(p).size),logSizes);
     // A conflicting user edit is preserved. Restore the test-owned entry to disconnect.
-    fs.writeFileSync(config,JSON.stringify({...unrelated,mcpServers:{...unrelated.mcpServers,codetraxis:{command:"custom"}}}));
+    fs.writeFileSync(config,JSON.stringify({...unrelated,mcpServers:{...unrelated.mcpServers,codeintus:{command:"custom"}}}));
     assert.equal((await manage("mcp")).success,false);
-    assert.equal(JSON.parse(fs.readFileSync(config)).mcpServers.codetraxis.command,"custom");
+    assert.equal(JSON.parse(fs.readFileSync(config)).mcpServers.codeintus.command,"custom");
     fs.writeFileSync(config,saved);
     assert.equal((await manage("rest",{enableLocalNavigation:true})).localNavigationEnabled,true);
     assert.deepEqual(JSON.parse(fs.readFileSync(config)),unrelated);
@@ -175,7 +175,7 @@ async function main() {
     const reconnected=new Client({name:"replacement-host",version:"1"});
     try {
       await reconnected.connect(new StdioClientTransport({...entry,stderr:"ignore"}));
-      const status=()=>reconnected.callTool({name:"codetraxis_status",arguments:{}});
+      const status=()=>reconnected.callTool({name:"codeintus_status",arguments:{}});
       assert.ok(!(await status()).isError);
       assert.equal((await remove()).success,true);
       assert.equal((await remove()).success,true);

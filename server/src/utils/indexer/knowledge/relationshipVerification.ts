@@ -4,7 +4,7 @@ import {
   queryOutgoingReferences,
   type StoredParseResultRecord,
   type StoredSymbolReferenceRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import { MAX_DECOMPRESSED_AST_BYTES, type NormalizedAstDocument, type NormalizedAstNode } from "../parsers/parserTypes";
 import { decodeValidatedAstArtifact } from "../parsers/validatedAstArtifact";
 import type { StageStorageFacade } from "../stageTypes";

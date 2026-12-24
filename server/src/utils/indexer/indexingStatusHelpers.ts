@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { StageStateRecord, StageStatus } from "../../native/codetraxisCore";
+import type { StageStateRecord, StageStatus } from "../../native/codeIntusCore";
 import type {
   IndexingErrorItem,
   IndexingLifecycleEvent,

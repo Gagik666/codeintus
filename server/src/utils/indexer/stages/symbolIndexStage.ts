@@ -3,7 +3,7 @@ import path from "node:path";
 import type {
   FileSymbolBundleInput,
   SymbolCandidateRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import {
   AST_NORMALIZATION_VERSION,
   MAX_DECOMPRESSED_AST_BYTES,

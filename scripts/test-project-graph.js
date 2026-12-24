@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   ProjectLifecycleController,
   PROJECT_GRAPH_STAGE_ID,
@@ -21,7 +21,7 @@ const {
 } = require("../server/dist/utils/indexer");
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-p6-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-p6-${label}-`));
 }
 
 function rmSafe(dir) {

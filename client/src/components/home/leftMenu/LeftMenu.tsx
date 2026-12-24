@@ -20,10 +20,6 @@ export const LeftMenu = ({ mode, onModeChange }: LeftMenuProps) => {
     <nav
       className={styles.container}
       aria-label="Primary Workspace Navigation"
-      style={{
-        backgroundColor: COLORS.boxBackgroundDark,
-        borderRightColor: COLORS.borderColor,
-      }}
     >
       <button
         type="button"
@@ -34,7 +30,7 @@ export const LeftMenu = ({ mode, onModeChange }: LeftMenuProps) => {
         aria-pressed={mode === "files"}
         data-testid="left-menu-files"
       >
-        <FileIcon color={COLORS.iconActiveColor} />
+        <FileIcon color={COLORS.iconActiveColor} /><span>Files</span>
       </button>
 
       <button
@@ -46,7 +42,7 @@ export const LeftMenu = ({ mode, onModeChange }: LeftMenuProps) => {
         aria-pressed={mode === "graph"}
         data-testid="left-menu-graph"
       >
-        <GraphIcon color={COLORS.iconActiveColor} size="20px" />
+        <GraphIcon color={COLORS.iconActiveColor} size="20px" /><span>Graph</span>
       </button>
 
       <button
@@ -59,8 +55,14 @@ export const LeftMenu = ({ mode, onModeChange }: LeftMenuProps) => {
         data-testid="left-menu-debug"
         data-agent-status={agentStatus}
       >
-        <DebugIcon color={COLORS.iconActiveColor} size="20px" />
+        <DebugIcon color={COLORS.iconActiveColor} size="20px" /><span>Debug</span>
       </button>
+      <a className={styles.iconContainer} href="/social-preview" aria-label="Social Preview Checker" title="Social Preview Checker">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={COLORS.iconActiveColor} strokeWidth="1.7">
+          <circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/>
+          <path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>
+        </svg><span>Preview</span>
+      </a>
     </nav>
   );
 };

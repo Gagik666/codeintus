@@ -1,4 +1,4 @@
-import { pageBoundary, type DeferredEvidence } from "../utils/indexer/knowledge/evidenceContinuation";
+import { focusedResultBytes, pageBoundary, type DeferredEvidence } from "../utils/indexer/knowledge/evidenceContinuation";
 import { verifySourceUnchangedBeforeCommit } from "../utils/indexer/stages/sourceReader";
 import { LocalApiError } from "./skillTypes";
 
@@ -42,13 +42,14 @@ export class EvidencePages {
     }
     if (snapshot.consistency !== consistency) throw new LocalApiError("PROJECT_INDEX_NOT_READY", "Continuation revision changed. Repeat the original query.");
     maxTokens = Math.min(maxTokens, (snapshot.maxBytes ?? Infinity) / 4);
-    const { end, minimumTokens } = pageBoundary(snapshot.items, index, id, projectId, project, maxTokens, signal);
+    const { end, minimumTokens } = pageBoundary(snapshot.items, index, id, projectId, project, maxTokens, signal, Boolean(snapshot.maxBytes));
     const evidence = snapshot.items.slice(index, end);
     const next = end === index ? index + 1 : end;
     const result = { ...(snapshot.maxBytes ? {[focusedByteLimit]:Math.floor(maxTokens*4)} : {}), projectId, evidence, complete: "unknown", nextCursor: next < snapshot.items.length ? id + "." + next : null };
     if (end === index) {
       evidence.push({kind: "omission", item: {reason: "item_exceeds_page_budget", retryCursor: cursor, minimumTokens}});
-      const minimum = Math.ceil(Buffer.byteLength(JSON.stringify({apiVersion: 1, project, ...result})) / 4);
+      const envelope = {apiVersion: 1, project, ...result};
+      const minimum = Math.ceil((snapshot.maxBytes ? focusedResultBytes(envelope) : Buffer.byteLength(JSON.stringify(envelope))) / 4);
       if (minimum > maxTokens) throw new LocalApiError("BUDGET_EXCEEDED", "The omission and retry cursor exceed this page budget.", {details: {minimumTokens: minimum, cursor}});
     }
     const checked = new Set<string>();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.2: Project Index Pipeline Engine Test Suite
+ * CodeIntus — Phase 5.2: Project Index Pipeline Engine Test Suite
  *
  * Validates all Section 14 requirements using deterministic test-only stages:
  *  - DAG validation & cycles
@@ -17,7 +17,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const { EventCoalescer } = require("../server/dist/utils/watcher/eventCoalescer");
 const {
   IndexPipelineManager,
@@ -51,7 +51,7 @@ function makeDummyStage(id, opts = {}) {
 }
 
 async function runTests() {
-  console.log("=== CodeTraxis Phase 5.2 Index Pipeline Engine Verification Suite ===\n");
+  console.log("=== CodeIntus Phase 5.2 Index Pipeline Engine Verification Suite ===\n");
   assert.equal(core.isCoreAvailable(), true, "Rust core required");
 
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ct_p52_test_"));

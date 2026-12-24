@@ -4,11 +4,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const serverDist = path.resolve(process.env.CODETRAXIS_SERVER_DIST || path.join(__dirname, "..", "server", "dist"));
+const serverDist = path.resolve(process.env.CODEINTUS_SERVER_DIST || path.join(__dirname, "..", "server", "dist"));
 const { BabelParserAdapter } = require(path.join(serverDist, "utils/indexer/parsers/babelParserAdapter"));
 const { analyzeAxiosFile } = require(path.join(serverDist, "utils/indexer/knowledge/adapters/axiosAdapter"));
 const { ProjectLifecycleController } = require(path.join(serverDist, "utils/indexer/projectLifecycle"));
-const core = require(path.join(serverDist, "native/codetraxisCore"));
+const core = require(path.join(serverDist, "native/codeIntusCore"));
 
 function parse(source) {
   const parsed = new BabelParserAdapter().parse({ relativePath: "api.ts", language: "typescript", sourceText: source });
@@ -120,7 +120,7 @@ assert(retrySites.some((item) => item.details.nestedCallback === true && item.de
 assert(retrySites.some((item) => item.details.nestedCallback === false));
 assert(!retrySites.some((item) => item.startOffset === retrySource.indexOf("client(err.config)", retrySource.indexOf("err.shadowed"))));
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-axios-adapter-"));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-axios-adapter-"));
 const project = path.join(root, "project");
 const dataDir = path.join(root, "data");
 fs.mkdirSync(path.join(project, "src"), { recursive: true });

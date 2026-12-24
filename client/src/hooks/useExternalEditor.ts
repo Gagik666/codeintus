@@ -6,7 +6,7 @@ import {
   type SupportedEditorId,
 } from "../axios/editor/editorApi";
 
-const STORAGE_KEY = "codetraxis.externalEditorId";
+const STORAGE_KEY = "codeintus.externalEditorId";
 
 function readStoredEditorChoice(): SupportedEditorId | null {
   try {

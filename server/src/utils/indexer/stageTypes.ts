@@ -1,4 +1,4 @@
-import type { StageStatus } from "../../native/codetraxisCore";
+import type { StageStatus } from "../../native/codeIntusCore";
 
 export type { StageStatus };
 
@@ -221,25 +221,25 @@ export interface StageResourceBudget {
 }
 
 export interface StageStorageFacade {
-  getFileByPath(relativePath: string): Promise<import("../../native/codetraxisCore").StoredFileRecord | null>;
-  getFilesByPaths(relativePaths: string[]): Promise<import("../../native/codetraxisCore").FilesBatchLookupResult>;
+  getFileByPath(relativePath: string): Promise<import("../../native/codeIntusCore").StoredFileRecord | null>;
+  getFilesByPaths(relativePaths: string[]): Promise<import("../../native/codeIntusCore").FilesBatchLookupResult>;
   getFilesByDirectory(
     parentDir: string,
-    options?: import("../../native/codetraxisCore").FileQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredFileRecord[]>;
+    options?: import("../../native/codeIntusCore").FileQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredFileRecord[]>;
   getFilesByExtension(
     extension: string,
-    options?: import("../../native/codetraxisCore").FileQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredFileRecord[]>;
+    options?: import("../../native/codeIntusCore").FileQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredFileRecord[]>;
   upsertFilesBatch(
-    files: import("../../native/codetraxisCore").FileUpsertInput[]
-  ): Promise<import("../../native/codetraxisCore").BatchUpsertResult>;
+    files: import("../../native/codeIntusCore").FileUpsertInput[]
+  ): Promise<import("../../native/codeIntusCore").BatchUpsertResult>;
   deleteFilesBatch(
     relativePaths: string[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   deleteFilesByPrefix(
     prefixes: string[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   pruneFilesBeforeRevision(minRevision: number): Promise<number>;
   renameStoredFile(
     oldRelativePath: string,
@@ -248,120 +248,120 @@ export interface StageStorageFacade {
     newParentDir: string,
     newExtension: string,
     lastObservedRevision: number
-  ): Promise<import("../../native/codetraxisCore").StoredFileRecord | null>;
+  ): Promise<import("../../native/codeIntusCore").StoredFileRecord | null>;
   listFilesCursor(
-    options?: import("../../native/codetraxisCore").FileCursorOptions
-  ): Promise<import("../../native/codetraxisCore").StoredFileRecord[]>;
+    options?: import("../../native/codeIntusCore").FileCursorOptions
+  ): Promise<import("../../native/codeIntusCore").StoredFileRecord[]>;
   listFilesByPrefixCursor(
-    options: import("../../native/codetraxisCore").FilePrefixCursorOptions
-  ): Promise<import("../../native/codetraxisCore").StoredFileRecord[]>;
+    options: import("../../native/codeIntusCore").FilePrefixCursorOptions
+  ): Promise<import("../../native/codeIntusCore").StoredFileRecord[]>;
   getDirectoryEntryStats(
     parentDir: string
-  ): Promise<import("../../native/codetraxisCore").DirectoryEntryStats>;
-  getLanguageCounts(): Promise<import("../../native/codetraxisCore").LanguageCount[]>;
+  ): Promise<import("../../native/codeIntusCore").DirectoryEntryStats>;
+  getLanguageCounts(): Promise<import("../../native/codeIntusCore").LanguageCount[]>;
   listExternalPackagesCursor(afterPackageName?: string, limit?: number): Promise<string[]>;
   upsertClassificationsBatch(
-    records: import("../../native/codetraxisCore").FileClassificationInput[]
-  ): Promise<import("../../native/codetraxisCore").BatchUpsertResult>;
+    records: import("../../native/codeIntusCore").FileClassificationInput[]
+  ): Promise<import("../../native/codeIntusCore").BatchUpsertResult>;
   getClassificationsByFileIds(
     fileIds: number[]
-  ): Promise<import("../../native/codetraxisCore").StoredClassificationRecord[]>;
+  ): Promise<import("../../native/codeIntusCore").StoredClassificationRecord[]>;
   listClassifications(
-    options?: import("../../native/codetraxisCore").ClassificationQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredClassificationRecord[]>;
+    options?: import("../../native/codeIntusCore").ClassificationQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredClassificationRecord[]>;
   deleteClassificationsByFileIds(
     fileIds: number[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   listParseCandidatesCursor(
-    options?: import("../../native/codetraxisCore").ParseCandidateCursorOptions
-  ): Promise<import("../../native/codetraxisCore").ParseCandidateRecord[]>;
+    options?: import("../../native/codeIntusCore").ParseCandidateCursorOptions
+  ): Promise<import("../../native/codeIntusCore").ParseCandidateRecord[]>;
   upsertParseResultsBatch(
-    records: import("../../native/codetraxisCore").ParseResultInput[]
-  ): Promise<import("../../native/codetraxisCore").BatchUpsertResult>;
+    records: import("../../native/codeIntusCore").ParseResultInput[]
+  ): Promise<import("../../native/codeIntusCore").BatchUpsertResult>;
   getParseResultsByFileIds(
     fileIds: number[]
-  ): Promise<import("../../native/codetraxisCore").StoredParseResultRecord[]>;
+  ): Promise<import("../../native/codeIntusCore").StoredParseResultRecord[]>;
   listParseResults(
-    options?: import("../../native/codetraxisCore").ParseResultQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredParseResultRecord[]>;
+    options?: import("../../native/codeIntusCore").ParseResultQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredParseResultRecord[]>;
   getAstArtifactByFileId(
     fileId: number
-  ): Promise<import("../../native/codetraxisCore").StoredAstArtifactRecord | null>;
+  ): Promise<import("../../native/codeIntusCore").StoredAstArtifactRecord | null>;
   deleteParseResultsByFileIds(
     fileIds: number[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   listSymbolCandidatesCursor(
-    options?: import("../../native/codetraxisCore").SymbolCandidateCursorOptions
-  ): Promise<import("../../native/codetraxisCore").SymbolCandidateRecord[]>;
+    options?: import("../../native/codeIntusCore").SymbolCandidateCursorOptions
+  ): Promise<import("../../native/codeIntusCore").SymbolCandidateRecord[]>;
   replaceFileSymbolsBatch(
-    bundles: import("../../native/codetraxisCore").FileSymbolBundleInput[]
-  ): Promise<import("../../native/codetraxisCore").BatchUpsertResult>;
+    bundles: import("../../native/codeIntusCore").FileSymbolBundleInput[]
+  ): Promise<import("../../native/codeIntusCore").BatchUpsertResult>;
   deleteSymbolsByFileIds(
     fileIds: number[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   getSymbolsByFileId(
     fileId: number,
-    options?: import("../../native/codetraxisCore").SymbolPageOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolRecord[]>;
+    options?: import("../../native/codeIntusCore").SymbolPageOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolRecord[]>;
   getSymbolById(
     symbolId: string
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolRecord | null>;
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolRecord | null>;
   findSymbolsByName(
-    options: import("../../native/codetraxisCore").SymbolSearchOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolRecord[]>;
+    options: import("../../native/codeIntusCore").SymbolSearchOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolRecord[]>;
   listSymbolsByKind(
-    options: import("../../native/codetraxisCore").SymbolKindQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolRecord[]>;
+    options: import("../../native/codeIntusCore").SymbolKindQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolRecord[]>;
   listExportedSymbols(
-    options?: import("../../native/codetraxisCore").ExportedSymbolQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolRecord[]>;
+    options?: import("../../native/codeIntusCore").ExportedSymbolQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolRecord[]>;
   getChildSymbols(
     parentSymbolId: string,
-    options?: import("../../native/codetraxisCore").SymbolPageOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolRecord[]>;
+    options?: import("../../native/codeIntusCore").SymbolPageOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolRecord[]>;
   getParentSymbol(
     symbolId: string
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolRecord | null>;
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolRecord | null>;
   getImportsByFileId(
     fileId: number,
-    options?: import("../../native/codetraxisCore").SymbolPageOptions
-  ): Promise<import("../../native/codetraxisCore").StoredModuleImportRecord[]>;
+    options?: import("../../native/codeIntusCore").SymbolPageOptions
+  ): Promise<import("../../native/codeIntusCore").StoredModuleImportRecord[]>;
   getExportsByFileId(
     fileId: number,
-    options?: import("../../native/codetraxisCore").SymbolPageOptions
-  ): Promise<import("../../native/codetraxisCore").StoredModuleExportRecord[]>;
+    options?: import("../../native/codeIntusCore").SymbolPageOptions
+  ): Promise<import("../../native/codeIntusCore").StoredModuleExportRecord[]>;
   listDependencyCandidatesCursor(
-    options?: import("../../native/codetraxisCore").DependencyCandidateCursorOptions
-  ): Promise<import("../../native/codetraxisCore").DependencyCandidateRecord[]>;
+    options?: import("../../native/codeIntusCore").DependencyCandidateCursorOptions
+  ): Promise<import("../../native/codeIntusCore").DependencyCandidateRecord[]>;
   replaceFileDependenciesBatch(
-    bundles: import("../../native/codetraxisCore").FileDependencyBundleInput[]
-  ): Promise<import("../../native/codetraxisCore").BatchUpsertResult>;
+    bundles: import("../../native/codeIntusCore").FileDependencyBundleInput[]
+  ): Promise<import("../../native/codeIntusCore").BatchUpsertResult>;
   deleteDependenciesByFileIds(
     fileIds: number[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   getDependencyConfigState(): Promise<
-    import("../../native/codetraxisCore").DependencyConfigStateRecord | null
+    import("../../native/codeIntusCore").DependencyConfigStateRecord | null
   >;
   saveDependencyConfigState(
     configFingerprint: string,
     resolutionMode: string,
     configJson: string,
     diagnosticsJson?: string | null
-  ): Promise<import("../../native/codetraxisCore").DependencyConfigStateRecord>;
+  ): Promise<import("../../native/codeIntusCore").DependencyConfigStateRecord>;
   getFileDependencies(
     fileId: number,
-    options?: import("../../native/codetraxisCore").DependencyQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredDependencyRecord[]>;
+    options?: import("../../native/codeIntusCore").DependencyQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredDependencyRecord[]>;
   getFileDependents(
     targetFileId: number,
-    options?: import("../../native/codetraxisCore").DependencyQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredDependencyRecord[]>;
+    options?: import("../../native/codeIntusCore").DependencyQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredDependencyRecord[]>;
   listDependenciesByStatus(
-    options?: import("../../native/codetraxisCore").DependencyQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredDependencyRecord[]>;
+    options?: import("../../native/codeIntusCore").DependencyQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredDependencyRecord[]>;
   getDependencyCounts(
     fileId?: number | null
-  ): Promise<import("../../native/codetraxisCore").DependencyCounts>;
+  ): Promise<import("../../native/codeIntusCore").DependencyCounts>;
   findImportersByCandidatePaths(
     paths: string[],
     limit?: number,
@@ -374,40 +374,40 @@ export interface StageStorageFacade {
   ): Promise<number[]>;
   getGraphNode(
     nodeId: string
-  ): Promise<import("../../native/codetraxisCore").GraphNode | null>;
+  ): Promise<import("../../native/codeIntusCore").GraphNode | null>;
   getGraphNodeByEntity(
-    entityType: import("../../native/codetraxisCore").GraphNodeType,
+    entityType: import("../../native/codeIntusCore").GraphNodeType,
     entityId: string
-  ): Promise<import("../../native/codetraxisCore").GraphNode | null>;
+  ): Promise<import("../../native/codeIntusCore").GraphNode | null>;
   getGraphEdges(
     nodeId: string,
-    options?: import("../../native/codetraxisCore").GraphEdgeQueryOptions
-  ): Promise<import("../../native/codetraxisCore").GraphEdge[]>;
+    options?: import("../../native/codeIntusCore").GraphEdgeQueryOptions
+  ): Promise<import("../../native/codeIntusCore").GraphEdge[]>;
   getGraphNeighborhood(
-    options: import("../../native/codetraxisCore").GraphNeighborhoodOptions
-  ): Promise<import("../../native/codetraxisCore").GraphNeighborhoodResult>;
+    options: import("../../native/codeIntusCore").GraphNeighborhoodOptions
+  ): Promise<import("../../native/codeIntusCore").GraphNeighborhoodResult>;
   findGraphPath(
-    options: import("../../native/codetraxisCore").GraphPathOptions
-  ): Promise<import("../../native/codetraxisCore").GraphPathResult>;
-  getGraphStats(): Promise<import("../../native/codetraxisCore").GraphStatsResult>;
+    options: import("../../native/codeIntusCore").GraphPathOptions
+  ): Promise<import("../../native/codeIntusCore").GraphPathResult>;
+  getGraphStats(): Promise<import("../../native/codeIntusCore").GraphStatsResult>;
   listIsolatedFiles(
-    options?: import("../../native/codetraxisCore").GraphQueryFilterOptions
-  ): Promise<import("../../native/codetraxisCore").GraphNode[]>;
+    options?: import("../../native/codeIntusCore").GraphQueryFilterOptions
+  ): Promise<import("../../native/codeIntusCore").GraphNode[]>;
   listHighDegreeNodes(
-    options?: import("../../native/codetraxisCore").GraphQueryFilterOptions
-  ): Promise<import("../../native/codetraxisCore").GraphNodeDegreeRecord[]>;
+    options?: import("../../native/codeIntusCore").GraphQueryFilterOptions
+  ): Promise<import("../../native/codeIntusCore").GraphNodeDegreeRecord[]>;
   getSymbolsInFile(
     fileId: number,
     limit?: number,
     offset?: number
-  ): Promise<import("../../native/codetraxisCore").GraphNode[]>;
+  ): Promise<import("../../native/codeIntusCore").GraphNode[]>;
   getFilesRelatedToSymbol(
     symbolId: string,
     limit?: number
-  ): Promise<import("../../native/codetraxisCore").GraphRelatedFileRecord[]>;
+  ): Promise<import("../../native/codeIntusCore").GraphRelatedFileRecord[]>;
   listUnresolvedDependenciesGraph(
-    options?: import("../../native/codetraxisCore").GraphQueryFilterOptions
-  ): Promise<import("../../native/codetraxisCore").GraphUnresolvedDependencyRecord[]>;
+    options?: import("../../native/codeIntusCore").GraphQueryFilterOptions
+  ): Promise<import("../../native/codeIntusCore").GraphUnresolvedDependencyRecord[]>;
   listGraphStateCandidatesCursor(
     afterFileId?: number,
     limit?: number
@@ -415,65 +415,65 @@ export interface StageStorageFacade {
   syncGraphFileStatesBatch(
     fileIds: number[],
     graphVersion: number
-  ): Promise<import("../../native/codetraxisCore").GraphSyncBatchResult>;
+  ): Promise<import("../../native/codeIntusCore").GraphSyncBatchResult>;
   verifyProjectGraph(
     expectedGraphVersion: number
-  ): Promise<import("../../native/codetraxisCore").GraphVerificationResult>;
+  ): Promise<import("../../native/codeIntusCore").GraphVerificationResult>;
   upsertKnowledgeUnitsBatch(
     replaceFileIds: number[],
-    units: import("../../native/codetraxisCore").KnowledgeUnitInput[]
-  ): Promise<import("../../native/codetraxisCore").BatchUpsertResult>;
+    units: import("../../native/codeIntusCore").KnowledgeUnitInput[]
+  ): Promise<import("../../native/codeIntusCore").BatchUpsertResult>;
   deleteKnowledgeUnitsByIds(
     unitIds: string[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   pruneStaleKnowledgeUnits(
     currentVersion: number,
     validNonFileUnitIds?: string[]
-  ): Promise<import("../../native/codetraxisCore").BatchDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").BatchDeleteResult>;
   getKnowledgeUnit(
     unitId: string
-  ): Promise<import("../../native/codetraxisCore").StoredKnowledgeUnitRecord | null>;
+  ): Promise<import("../../native/codeIntusCore").StoredKnowledgeUnitRecord | null>;
   getKnowledgeUnitsByEntity(
     entityType: string,
     entityId: string
-  ): Promise<import("../../native/codetraxisCore").StoredKnowledgeUnitRecord[]>;
+  ): Promise<import("../../native/codeIntusCore").StoredKnowledgeUnitRecord[]>;
   listKnowledgeUnitsCursor(
     unitType?: string,
     afterUnitId?: number | string,
     limit?: number
-  ): Promise<import("../../native/codetraxisCore").StoredKnowledgeUnitRecord[]>;
+  ): Promise<import("../../native/codeIntusCore").StoredKnowledgeUnitRecord[]>;
   searchKnowledgeUnits(
-    options: import("../../native/codetraxisCore").KnowledgeSearchOptions
-  ): Promise<import("../../native/codetraxisCore").KnowledgeSearchHit[]>;
+    options: import("../../native/codeIntusCore").KnowledgeSearchOptions
+  ): Promise<import("../../native/codeIntusCore").KnowledgeSearchHit[]>;
   getKnowledgeIndexStats(): Promise<
-    import("../../native/codetraxisCore").KnowledgeIndexStats
+    import("../../native/codeIntusCore").KnowledgeIndexStats
   >;
   replaceFileReferencesBatch(
-    bundles: import("../../native/codetraxisCore").FileReferenceBundleInput[]
-  ): Promise<import("../../native/codetraxisCore").ReferenceBatchReplaceResult>;
+    bundles: import("../../native/codeIntusCore").FileReferenceBundleInput[]
+  ): Promise<import("../../native/codeIntusCore").ReferenceBatchReplaceResult>;
   deleteReferencesByFileIds(
     fileIds: number[]
-  ): Promise<import("../../native/codetraxisCore").ReferenceDeleteResult>;
+  ): Promise<import("../../native/codeIntusCore").ReferenceDeleteResult>;
   getReferenceIndexFile(
     fileId: number
-  ): Promise<import("../../native/codetraxisCore").ReferenceIndexFileRecord | null>;
+  ): Promise<import("../../native/codeIntusCore").ReferenceIndexFileRecord | null>;
   listReferenceIndexFiles(
     indexStatus?: "needs_indexing" | "indexed" | "stale" | "failed",
     afterFileId?: number,
     limit?: number
-  ): Promise<import("../../native/codetraxisCore").ReferenceIndexFileRecord[]>;
+  ): Promise<import("../../native/codeIntusCore").ReferenceIndexFileRecord[]>;
   queryOutgoingReferences(
     fileId: number,
-    options?: import("../../native/codetraxisCore").ReferenceQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolReferenceRecord[]>;
+    options?: import("../../native/codeIntusCore").ReferenceQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolReferenceRecord[]>;
   queryIncomingReferencesBySymbol(
     targetSymbolId: string,
-    options?: import("../../native/codetraxisCore").ReferenceQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolReferenceRecord[]>;
+    options?: import("../../native/codeIntusCore").ReferenceQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolReferenceRecord[]>;
   queryIncomingReferencesByFile(
     targetFileId: number,
-    options?: import("../../native/codetraxisCore").ReferenceQueryOptions
-  ): Promise<import("../../native/codetraxisCore").StoredSymbolReferenceRecord[]>;
+    options?: import("../../native/codeIntusCore").ReferenceQueryOptions
+  ): Promise<import("../../native/codeIntusCore").StoredSymbolReferenceRecord[]>;
 }
 
 export interface IndexStageContext {
@@ -590,8 +590,8 @@ export interface PlannedStageSpec {
 }
 
 /**
- * Canonical planned dependency topology documented for CodeTraxis Project Intelligence.
- * External filesystem snapshots come from existing CodeTraxis Tree/Scanner infrastructure.
+ * Canonical planned dependency topology documented for CodeIntus Project Intelligence.
+ * External filesystem snapshots come from existing CodeIntus Tree/Scanner infrastructure.
  */
 export const PLANNED_STAGE_TOPOLOGY: readonly PlannedStageSpec[] = [
   {

@@ -1,5 +1,5 @@
 /**
- * CodeTraxis — Phase 4.4 Debug Panel Rendering & Virtualization Test Suite
+ * CodeIntus — Phase 4.4 Debug Panel Rendering & Virtualization Test Suite
  *
  * Verifies all required scenarios from Section 10:
  * - Rendering: add 1, add 50, update network, update 50, filter change, expand/collapse,
@@ -130,7 +130,7 @@ async function buildModules() {
 
 async function runTestSuite() {
   console.log("================================================================================");
-  console.log("   CODETRAXIS — PHASE 4.4 DEBUG PANEL RENDERING & VIRTUALIZATION TEST SUITE");
+  console.log("   CODEINTUS — PHASE 4.4 DEBUG PANEL RENDERING & VIRTUALIZATION TEST SUITE");
   console.log("================================================================================\n");
 
   const { DebugPanel, debugReducer, sliceActions } = await buildModules();
@@ -139,6 +139,8 @@ async function runTestSuite() {
     addEventsBatch,
     clearEvents,
     setFilter,
+    setRuntimes,
+    selectStream,
     recordStreamGap,
     acknowledgeStreamGap,
     setDisconnectReason,
@@ -202,14 +204,14 @@ async function runTestSuite() {
           id: "ev1",
           type: "console",
           level: "log",
-          args: ["Hello CodeTraxis"],
+          args: ["Hello CodeIntus"],
           timestamp: 1000,
         })
       );
     });
     assert(h.container.querySelectorAll(".item").length === 1, "Adding 1 event mounts 1 row");
     assert(h.container.textContent.includes("LOG"), "Event type LOG rendered");
-    assert(h.container.textContent.includes("Hello CodeTraxis"), "Event preview text rendered");
+    assert(h.container.textContent.includes("Hello CodeIntus"), "Event preview text rendered");
     await h.cleanup();
   }
 
@@ -268,7 +270,7 @@ async function runTestSuite() {
       );
     });
 
-    assert(h.container.textContent.includes("(201)"), "Updated network status (201) rendered in title");
+    assert(h.container.querySelector(".itemHeader .status")?.textContent === "201", "Updated row shows HTTP 201");
     assert(h.container.querySelectorAll(".item").length === 1, "Exactly 1 row maintained after update (no duplicates)");
     await h.cleanup();
   }
@@ -300,7 +302,9 @@ async function runTestSuite() {
       h.store.dispatch(addEventsBatch(updates));
     });
 
-    assert(h.container.textContent.includes("(200)"), "All updated events reflect success status");
+    const rows = [...h.container.querySelectorAll(".itemHeader")];
+    assert(rows.length > 0 && rows.every(row => row.querySelector(".status")?.textContent === "200"),
+      "All mounted rows show HTTP 200 after the batch update");
     await h.cleanup();
   }
 
@@ -326,6 +330,50 @@ async function runTestSuite() {
     });
     assert(h.container.textContent.includes("/api/n1"), "Network items shown under Network filter");
     assert(!h.container.textContent.includes("Console only 1"), "Console items hidden under Network filter");
+    await act(async () => {
+      h.store.dispatch(addEvent({id:"server-row", type:"network", transport:"http", runtime:"server",
+        method:"GET", url:"/server-row", state:"success", timestamp:2000}));
+    });
+    const runtime = h.container.querySelector("select");
+    for (const value of ["server","client","all"]) {
+      await act(async () => {
+        runtime.value = value;
+        runtime.dispatchEvent(new window.Event("change", {bubbles:true}));
+      });
+      assert(h.container.textContent.includes("/server-row") === (value !== "client"), "Server visibility under " + value);
+      assert(h.container.textContent.includes("/api/n1") === (value !== "server"), "Legacy client visibility under " + value);
+    }
+    await act(async () => {
+      h.store.dispatch(addEventsBatch([{id:"page",type:"seo",timestamp:1,limited:false,
+        rows:[{section:"Search",key:"Title",value:"SEO fixture",issue:"Duplicate"}]}]));
+      h.store.dispatch(setFilter("seo"));
+    });
+    assert(h.container.querySelectorAll("details[data-metadata-section]").length === 6, "SEO metadata grouped in six expandable sections");
+    assert(h.container.textContent.includes("SEO fixture") && h.container.textContent.includes("Duplicate"), "SEO value and finding rendered");
+    assert(!h.store.getState().debugReducer.events.some(e=>e.type==="seo"), "SEO updates preserve timeline capacity");
+    const browser = {platform:"Next.js client",streamId:"web"};
+    const server = {platform:"Next.js server",streamId:"node"};
+    const other = {...browser,streamId:"other"};
+    await act(async () => {
+      h.store.dispatch(setRuntimes([browser, server, other]));
+      h.store.dispatch(addEventsBatch([browser, other].map(({streamId}) => ({
+        id:streamId, streamId, type:"seo", timestamp:2, limited:false,
+        rows:[{section:"Search",key:"Title",value:"Tab " + streamId,issue:""}],
+      }))));
+      h.store.dispatch(selectStream("web"));
+    });
+    assert(h.container.textContent.includes("Tab web") && !h.container.textContent.includes("Tab other"),
+      "SEO follows the selected browser instead of the last sender");
+    await act(async () => {
+      h.store.dispatch(setRuntimes([server, browser]));
+      h.store.dispatch(selectStream("node"));
+    });
+    assert(h.container.textContent.includes("Tab web") && h.container.textContent.includes("Next.js client"),
+      "Server selection preserves the connected Next.js browser and its SEO");
+    await act(async () => { h.store.dispatch(setRuntimes([{platform:"Node.js",streamId:"node"}])); });
+    assert(!h.container.querySelector('[data-testid="debug-tab-seo"]'), "No SEO after switching to standalone Node");
+    await act(async () => { h.store.dispatch(setRuntimes([{platform:"React Native",streamId:"native"}])); });
+    assert(!h.container.querySelector('[data-testid="debug-tab-seo"]'), "No SEO for native apps");
     await h.cleanup();
   }
 

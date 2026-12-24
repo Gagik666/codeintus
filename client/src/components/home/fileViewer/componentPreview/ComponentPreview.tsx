@@ -53,7 +53,7 @@ export const ComponentPreview = ({ source, filePath }: IComponentPreviewProps) =
   // Слушаем postMessage debug-сообщения из iframe
   useEffect(() => {
     const handler = (event: MessageEvent) => {
-      if (event.data?.type === "codetraxis-preview-debug") {
+      if (event.data?.type === "codeintus-preview-debug") {
         console.log("[preview-debug]", event.data.payload);
       }
     };

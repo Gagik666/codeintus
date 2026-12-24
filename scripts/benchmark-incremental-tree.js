@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 3.5: Incremental vs Full-Refresh Tree Benchmark
+ * CodeIntus — Phase 3.5: Incremental vs Full-Refresh Tree Benchmark
  *
  * Measures and compares:
  * - Full scans vs Partial scans
@@ -36,7 +36,7 @@ const c = {
 };
 
 function createMockProject(fileCount = 200) {
-  const dir = path.join(os.tmpdir(), `codetraxis-bench-tree-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+  const dir = path.join(os.tmpdir(), `codeintus-bench-tree-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   fs.mkdirSync(dir, { recursive: true });
 
   fs.writeFileSync(
@@ -69,7 +69,7 @@ function cleanupDir(dir) {
 
 async function runBenchmark() {
   console.log(`\n${c.bold}================================================================${c.reset}`);
-  console.log(`${c.bold}${c.magenta}   CodeTraxis — Incremental vs Full-Refresh Benchmark${c.reset}`);
+  console.log(`${c.bold}${c.magenta}   CodeIntus — Incremental vs Full-Refresh Benchmark${c.reset}`);
   console.log(`${c.bold}================================================================${c.reset}\n`);
 
   const mockDir = createMockProject(300);
@@ -161,7 +161,7 @@ async function runBenchmark() {
           }
         },
         events: [
-          { kind: "addDir", path: "src/codetraxisAgent", isDir: true },
+          { kind: "addDir", path: "src/codeIntusAgent", isDir: true },
           { kind: "change", path: "src/main.tsx", isDir: false },
         ],
         filesScannedIncremental: 8,

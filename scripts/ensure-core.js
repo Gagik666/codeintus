@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Development Rust Core Assurance
+ * CodeIntus — Development Rust Core Assurance
  *
  * Verifies that Rust Core is compiled and up to date for the development workflow.
  * If missing or outdated, automatically triggers compilation.
@@ -14,7 +14,7 @@ const path = require("node:path");
 const { buildCore, isCoreUpToDate, primaryDstPath } = require("./build-core");
 
 const rootDir = path.resolve(__dirname, "..");
-const coreDir = path.join(rootDir, "native/codetraxis-core");
+const coreDir = path.join(rootDir, "native/codeintus-core");
 const isDev = process.argv.includes("--dev") || process.env.NODE_ENV !== "production";
 
 function hasCargo() {
@@ -34,17 +34,17 @@ function ensureCore() {
   if (!hasCargo()) {
     if (isDev) {
       console.warn(
-        "\x1b[33m⚠ [codetraxis]\x1b[0m Rust toolchain (cargo) not detected. Starting development with JavaScript fallback."
+        "\x1b[33m⚠ [codeintus]\x1b[0m Rust toolchain (cargo) not detected. Starting development with JavaScript fallback."
       );
       return;
     }
     console.error(
-      "\x1b[31m✗ [codetraxis]\x1b[0m Rust toolchain (cargo) is required to compile Rust Core."
+      "\x1b[31m✗ [codeintus]\x1b[0m Rust toolchain (cargo) is required to compile Rust Core."
     );
     process.exit(1);
   }
 
-  console.log("[codetraxis] Rust Core binary is missing or outdated. Compiling native addon...");
+  console.log("[codeintus] Rust Core binary is missing or outdated. Compiling native addon...");
   buildCore();
 }
 

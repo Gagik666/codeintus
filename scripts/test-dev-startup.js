@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Development Startup Verification Test
+ * CodeIntus — Development Startup Verification Test
  *
  * Spawns the server in development mode (using ts-node-dev), verifies that:
  * 1. scripts/ensure-core.js runs and ensures Rust Core is ready
  * 2. ts-node-dev launches the server
- * 3. The server loads codetraxisCore and reports "Rust Core active"
+ * 3. The server loads codeIntusCore and reports "Rust Core active"
  * 4. GET /api/tree returns the file tree powered by Rust Core
  * 5. Cleanly terminates the dev server process
  */

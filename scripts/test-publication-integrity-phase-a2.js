@@ -3,7 +3,7 @@
 "use strict";
 
 /**
- * CodeTraxis — Phase A.2 Index Publication Integrity Regression Suite
+ * CodeIntus — Phase A.2 Index Publication Integrity Regression Suite
  *
  * Verifies:
  * 1. Queries during publication gaps (invalidateFromChange, invalidateStage, executeJob
@@ -19,7 +19,7 @@
  * 7. Unaffected incremental stages legitimately retaining older outputRevision < currentRevision
  *    are accepted across all endpoints once affected stages publish coherently.
  *
- * Set CODETRAXIS_SERVER_DIST to test an isolated build directory without touching
+ * Set CODEINTUS_SERVER_DIST to test an isolated build directory without touching
  * production server/dist artifacts.
  */
 
@@ -29,11 +29,11 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const serverDist = process.env.CODETRAXIS_SERVER_DIST
-  ? path.resolve(process.env.CODETRAXIS_SERVER_DIST)
+const serverDist = process.env.CODEINTUS_SERVER_DIST
+  ? path.resolve(process.env.CODEINTUS_SERVER_DIST)
   : path.resolve(__dirname, "../server/dist");
 
-const core = require(path.join(serverDist, "native/codetraxisCore.js"));
+const core = require(path.join(serverDist, "native/codeIntusCore.js"));
 const {
   ContextQueryKernel,
   assertProjectIndexReady,
@@ -108,7 +108,7 @@ async function waitForStageStatus(pipeline, canonicalRoot, stageId, expectedStat
 
 async function main() {
   assert.equal(core.isCoreAvailable(), true, "Rust core required");
-  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase-a2-"));
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase-a2-"));
   const root = path.join(tmpBase, "proj");
   const dataDir = path.join(tmpBase, "data");
   fs.mkdirSync(path.join(root, "src"), { recursive: true });

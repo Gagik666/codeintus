@@ -12,15 +12,15 @@ import { SUPPORTED_SKILL_CLIENTS } from "./skillTypes";
 
 function printSkillHelp(): void {
   process.stdout.write(`
-  codetraxis skill — Manage portable CodeTraxis Agent Skills
+  codeintus skill — Manage portable CodeIntus Agent Skills
 
   Usage:
-    codetraxis skill generate [--project <dir>] [--out <dir>] [--project-id <id>] [--force] [--dry-run]
-    codetraxis skill install  --client <${SUPPORTED_SKILL_CLIENTS.join("|")}|all> [--project <dir>] [--project-id <id>] [--force] [--dry-run]
-    codetraxis skill update   [--client <${SUPPORTED_SKILL_CLIENTS.join("|")}|all>] [--project <dir>] [--project-id <id>] [--force] [--dry-run]
-    codetraxis skill status   [--project <dir>] [--json]
-    codetraxis skill uninstall --client <${SUPPORTED_SKILL_CLIENTS.join("|")}|all> [--project <dir>] [--dry-run]
-    codetraxis skill --help
+    codeintus skill generate [--project <dir>] [--out <dir>] [--project-id <id>] [--force] [--dry-run]
+    codeintus skill install  --client <${SUPPORTED_SKILL_CLIENTS.join("|")}|all> [--project <dir>] [--project-id <id>] [--force] [--dry-run]
+    codeintus skill update   [--client <${SUPPORTED_SKILL_CLIENTS.join("|")}|all>] [--project <dir>] [--project-id <id>] [--force] [--dry-run]
+    codeintus skill status   [--project <dir>] [--json]
+    codeintus skill uninstall --client <${SUPPORTED_SKILL_CLIENTS.join("|")}|all> [--project <dir>] [--dry-run]
+    codeintus skill --help
 
 `);
 }
@@ -81,7 +81,7 @@ export async function runSkillCli(argv: string[], defaultCwd = process.cwd()): P
           : getDefaultGeneratedBundleDir(projectRoot);
       const res = generateSkillBundle({ outputDir, projectRoot, projectId, force, dryRun });
       process.stdout.write(
-        `${dryRun ? "[dry-run] " : ""}Generated CodeTraxis Skill v${res.skillVersion} at ${res.outputDir} (${res.writtenFiles.length} files${res.projectId ? `, projectId=${res.projectId}` : ""})\n`
+        `${dryRun ? "[dry-run] " : ""}Generated CodeIntus Skill v${res.skillVersion} at ${res.outputDir} (${res.writtenFiles.length} files${res.projectId ? `, projectId=${res.projectId}` : ""})\n`
       );
       return 0;
     }
@@ -132,7 +132,7 @@ export async function runSkillCli(argv: string[], defaultCwd = process.cwd()): P
         process.stdout.write(JSON.stringify(report, null, 2) + "\n");
       } else {
         process.stdout.write(
-          `CodeTraxis Skill '${report.skillName}' template v${report.templateVersion} (schema v${report.schemaVersion})\n`
+          `CodeIntus Skill '${report.skillName}' template v${report.templateVersion} (schema v${report.schemaVersion})\n`
         );
         process.stdout.write(
           `Runtime: active=${String(report.runtime.active)}, reachable=${String(report.runtime.reachable)}${report.runtime.port ? `, port=${String(report.runtime.port)}` : ""}\n`
@@ -172,6 +172,6 @@ export async function runSkillCli(argv: string[], defaultCwd = process.cwd()): P
     }
 
     default:
-      throw new Error(`Unknown skill subcommand '${subcommand}'. Run 'codetraxis skill --help'.`);
+      throw new Error(`Unknown skill subcommand '${subcommand}'. Run 'codeintus skill --help'.`);
   }
 }

@@ -1,10 +1,16 @@
-# Contributing to codetraxis
+# Contributing to CodeIntus
 
-Thank you for your interest in contributing to `codetraxis`! This document guides you through setting up your development environment, understanding the project architecture, and releasing new versions.
+Thank you for your interest in contributing to `codeintus`! This document guides you through setting up your development environment, understanding the project architecture, and releasing new versions.
+
+## Brand and naming
+
+**CodeIntus — Understand your code from within.**
+
+The name combines English *code* with Latin *intus* (“within”). Its intended meaning is “Inside the Code,” a modern combination of the two languages. Use **CodeIntus** in prose, `codeintus` for the npm package and CLI, `codeIntus` in camelCase identifiers, and `CODEINTUS_` for environment variables.
 
 ## Build & develop
 
-Set up a local workspace for developing `codetraxis`:
+Set up a local workspace for developing `codeintus`:
 
 ```bash
 # Install dependencies
@@ -16,8 +22,8 @@ npm run build
 # Link the package globally to test in external projects
 npm link
 
-# Run codetraxis in any local project folder to test it
-codetraxis /path/to/some-project
+# Run codeintus in any local project folder to test it
+codeintus /path/to/some-project
 ```
 
 For rapid feedback during development, you can run the client and server watch mode separately:
@@ -34,7 +40,7 @@ npm run dev
 myApp/
 ├── bin/
 │   └── cli.js              ← CLI entry point (checks/builds server and runs it)
-├── codetraxisAgent/         ← Modular agent source code (written to target project)
+├── codeIntusAgent/         ← Modular agent source code (written to target project)
 │   ├── interceptors/
 │   │   ├── consoleInterceptor.ts
 │   │   ├── fetchInterceptor.ts
@@ -134,7 +140,7 @@ Only the necessary distribution files are packaged during release:
 bin/          ← CLI entry point script
 server/dist/  ← Compiled server JS
 client/dist/  ← Built React app static files
-codetraxisAgent/ ← Template agent files
+codeIntusAgent/ ← Template agent files
 ```
 
 Check what will be included in the release bundle before publishing:

@@ -291,7 +291,7 @@ function mapEditorCommandTokenToId(rawValue: string | undefined): SupportedEdito
  * rather than guessing from PATH order.
  */
 export function detectOriginEditorFromEnv(env: NodeJS.ProcessEnv): OriginEditorDetection {
-  const explicitOverride = mapEditorCommandTokenToId(env.CODETRAXIS_EDITOR);
+  const explicitOverride = mapEditorCommandTokenToId(env.CODEINTUS_EDITOR);
   if (explicitOverride) {
     return { editorId: explicitOverride, source: "env_config" };
   }
@@ -363,7 +363,7 @@ export function detectOriginEditorFromEnv(env: NodeJS.ProcessEnv): OriginEditorD
 }
 
 /**
- * Infers which allowlisted code editor launched CodeTraxis / the user's workspace
+ * Infers which allowlisted code editor launched CodeIntus / the user's workspace
  * from inherited terminal/IDE environment variables without trusting client input.
  */
 export function detectPreferredEditorFromEnv(env: NodeJS.ProcessEnv): SupportedEditorId | null {

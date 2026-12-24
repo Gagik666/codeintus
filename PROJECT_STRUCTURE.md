@@ -1,4 +1,4 @@
-# codetraxis — Project Structure
+# CodeIntus — Project Structure
 
 ## Корень проекта
 
@@ -34,7 +34,7 @@ src/
     agent.route.ts    ← POST/GET/DELETE /api/agent — install / status / uninstall
   utils/
     agent/
-      agentInstaller.ts   ← Генерирует codetraxisAgent/ и инжектирует import в entry-файл
+      agentInstaller.ts   ← Генерирует codeIntusAgent/ и инжектирует import в entry-файл
       debugHub.ts         ← WS хаб: /agent (target) → /debug (viewer)
     watcher/
       watcherService.ts   ← chokidar → WS /ws (tree_changed / file_changed)
@@ -123,10 +123,10 @@ dist/                 ← Собранный фронт (после npm run buil
 
 ---
 
-## codetraxisAgent/ (генерируется в target-проекте)
+## codeIntusAgent/ (генерируется в target-проекте)
 
 ```
-codetraxisAgent/
+codeIntusAgent/
   shared.ts                         ← WS bridge → ws://:3333/agent, queue, safeSerialize
   index.ts                          ← Всё подключает, экспортирует attachAxios()
   interceptors/
@@ -145,7 +145,7 @@ npm run build:server    # tsc -p server/tsconfig.json → server/dist/
 npm run build:client    # vite build → client/dist/
 
 npm pack --dry-run      # проверить что попадёт в npm (bin + server/dist + client/dist)
-npm publish
+npm publish --tag beta  # только после явного разрешения на публикацию
 ```
 
 ---

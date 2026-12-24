@@ -1,23 +1,16 @@
 .expanded {
-  padding: 0 40px 28px 40px;
-  animation: fadeUp 0.2s ease;
-  word-break: break-all;
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  padding:16px var(--gutter, 16px);
+  overflow-wrap:anywhere;
+  background:#121d2b;
+  border-top:1px solid #324459;
+  color:#d3deed;
+  max-width:100%;
+  overflow:auto;
 }
 
 .expandedUrl {
-  font-size: 18px;
-  color: #7587a6;
+  font-size: 14px;
+  color: #75cfff;
   word-break: break-all;
   margin-bottom: 12px;
   line-height: 1.5;
@@ -34,8 +27,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 16px;
-  color: #a7a7a7;
+  font-size: 13px;
+  color: #ccdbec;
   padding-right: 20px;
 }
 
@@ -44,7 +37,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #838184;
+  color: #9fb1c9;
 }
 
 .sourceSection {
@@ -60,7 +53,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #838184;
+  color: #9fb1c9;
 }
 
 .sourceLocation {
@@ -101,6 +94,7 @@
 }
 
 .tabBar {
+  flex-wrap:wrap;
   display: flex;
   align-items: center;
   gap: 0;
@@ -113,24 +107,24 @@
 }
 
 .tab {
-  padding: 7px 16px;
+  padding: 8px 10px;
   font-size: 13px;
   font-family: inherit;
   font-weight: 400;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: #838184;
+  color: #9fb1c9;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
   margin-bottom: -1px;
 }
 .tab:hover {
-  color: #a7a7a7;
+  color: #ccdbec;
 }
 .tabActive {
-  color: #a7a7a7;
-  border-bottom-color: #7587a6;
+  color: #ccdbec;
+  border-bottom-color: #75cfff;
 }
 
 .viewToggle {
@@ -149,7 +143,7 @@
   padding: 3px 10px;
   font-size: 12px;
   font-family: inherit;
-  color: #838184;
+  color: #9fb1c9;
   background: transparent;
   border: none;
   border-right: 1px solid #2e2e2e;
@@ -164,12 +158,12 @@
 }
 
 .viewToggleBtn:hover {
-  color: #a7a7a7;
+  color: #ccdbec;
   background: #252525;
 }
 
 .viewToggleBtnActive {
-  color: #7587a6;
+  color: #75cfff;
   background: rgba(117, 135, 166, 0.1);
 }
 
@@ -184,13 +178,13 @@
 
 .tabContent {
   font-size: 14px;
-  color: #a7a7a7;
+  color: #ccdbec;
   line-height: 1.5;
 }
 
 .noData {
   font-size: 13px;
-  color: #464b50;
+  color: #9fb1c9;
   font-style: italic;
 }
 

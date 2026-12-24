@@ -4,7 +4,7 @@ import path from "node:path";
 
 /** Retire only a byte-for-byte managed runtime. Legacy databases and keys are preserved. */
 export function cleanupLegacySkillRuntime(projectRoot: string): boolean {
-  const control = path.join(fs.realpathSync(projectRoot), ".codetraxis");
+  const control = path.join(fs.realpathSync(projectRoot), ".codeintus");
   const parent = path.join(control, "offline");
   const root = path.join(parent, "runtime");
   for (const dir of [control, parent, root]) {

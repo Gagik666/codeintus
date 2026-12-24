@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { KnowledgeUnitInput, StoredFileRecord } from "../../../native/codetraxisCore";
+import type { KnowledgeUnitInput, StoredFileRecord } from "../../../native/codeIntusCore";
 import { StageCancelledError } from "../stageErrors";
 import type {
   ChangeEventInput,

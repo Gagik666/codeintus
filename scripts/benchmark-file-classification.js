@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.4: File Classification Stage Benchmark
+ * CodeIntus — Phase 5.4: File Classification Stage Benchmark
  *
  * Benchmarks across 1,000, 5,000, 10,000, and 25,000 file metadata records
  * inside isolated /usr/bin/time -l subprocesses (Peak RSS, separated Read / CPU / Write,
@@ -14,7 +14,7 @@ const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { spawnSync } = require("node:child_process");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   createProjectDiscoveryStage,
@@ -321,7 +321,7 @@ if (process.argv.includes("--worker")) {
   const outIdx = process.argv.indexOf("--out");
   const outPath = outIdx !== -1 ? process.argv[outIdx + 1] : null;
 
-  console.log("=== CodeTraxis Phase 5.4 File Classification Benchmark ===");
+  console.log("=== CodeIntus Phase 5.4 File Classification Benchmark ===");
   const scales = [];
   for (const count of [1000, 5000, 10000, 25000]) {
     console.log(`Benchmarking SQLite-backed classification: ${count} files...`);

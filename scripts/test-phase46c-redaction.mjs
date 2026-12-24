@@ -12,7 +12,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { WebSocketServer, WebSocket: NodeWS } = require("ws");
 
-const DIST_DIR = path.resolve(process.cwd(), "codetraxisAgent-dist");
+const DIST_DIR = path.resolve(process.cwd(), "codeIntusAgent-dist");
 
 function prepareEsmTempDir(port = "0", projectId = "redaction-proj") {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ct-p46c-"));

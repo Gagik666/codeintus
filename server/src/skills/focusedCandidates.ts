@@ -1,4 +1,4 @@
-import { getFileDependencies, getSymbolsByFileId, type StoredFileRecord, type StoredSymbolRecord } from "../native/codetraxisCore";
+import { getFileDependencies, getSymbolsByFileId, type StoredFileRecord, type StoredSymbolRecord } from "../native/codeIntusCore";
 import { analyzeAxiosFile } from "../utils/indexer/knowledge/adapters/axiosAdapter";
 import { isExecutableSymbolRecord } from "../utils/indexer/knowledge/semanticRanking";
 import { expandIdentifierTokens } from "../utils/indexer/knowledge/tokenizer";
@@ -7,6 +7,7 @@ import { redactSensitiveText } from "../utils/security/secretRedactor";
 import type { InspectionFocus } from "./skillTypes";
 
 export interface FocusCandidate {
+  relationKind?: "redux_case_reducer" | "named_module_binding";
   aliases?:string[];
   file?:StoredFileRecord;
   hash?:string;

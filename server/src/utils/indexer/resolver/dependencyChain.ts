@@ -1,4 +1,4 @@
-import type { StoredDependencyRecord, StoredModuleExportRecord } from "../../../native/codetraxisCore";
+import type { StoredDependencyRecord, StoredModuleExportRecord } from "../../../native/codeIntusCore";
 import type { StageStorageFacade } from "../stageTypes";
 
 const DEFAULT_MAX_CHAIN_DEPTH = 8;

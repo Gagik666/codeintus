@@ -42,3 +42,15 @@
     background-color: #252b35;
     border-color: #4b5f7a;
 }
+
+.container {width:76px;background:#101925;border-color:#263345;gap:6px;padding:12px 6px}
+.iconContainer {width:62px;height:58px;flex-direction:column;gap:5px;opacity:1;color:#afc0d7;font:500 11px system-ui;text-decoration:none}
+.iconContainer svg {width:19px;height:19px}
+.iconContainer:hover {background:#1a293c}
+.iconActive {background:#16344c;border-color:#265272;color:#80dbff}
+@media(max-width:850px){.container {width:52px}.iconContainer{width:40px;height:42px}.iconContainer span{display:none}}
+@media(max-width:600px){
+ .container {flex-direction:row;width:100%;height:54px;border:0;border-top:1px solid #32435a;justify-content:space-evenly;padding:3px 6px;order:2}
+ .iconContainer {width:23%;height:46px;gap:2px}
+ .iconContainer span {display:block}
+}

@@ -39,12 +39,12 @@ export class WatcherLogger {
 
   public static detectLevel(): WatcherLogLevel {
     const envVal = (
-      process.env.CODETRAXIS_WATCHER_LOG ||
-      process.env.CODETRAXIS_LOG ||
+      process.env.CODEINTUS_WATCHER_LOG ||
+      process.env.CODEINTUS_LOG ||
       ""
     ).toLowerCase().trim();
 
-    if (envVal === "debug" || envVal === "verbose" || process.env.CODETRAXIS_DEBUG === "true") {
+    if (envVal === "debug" || envVal === "verbose" || process.env.CODEINTUS_DEBUG === "true") {
       return "debug";
     }
     if (envVal === "silent" || envVal === "none") {

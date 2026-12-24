@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 3.6: Incremental Tree Engine Validation & Hardening Test Suite
+ * CodeIntus — Phase 3.6: Incremental Tree Engine Validation & Hardening Test Suite
  *
  * Exhaustively verifies:
  *  1. Git status explicit null clearing semantics
@@ -42,7 +42,7 @@ const c = {
 let passed = 0;
 let failed = 0;
 
-function createTempDir(prefix = "codetraxis-harden") {
+function createTempDir(prefix = "codeintus-harden") {
   const dir = path.join(os.tmpdir(), `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
@@ -206,7 +206,7 @@ function applyTreePatch(state, patch) {
 
 // ─── Test Suite Execution ──────────────────────────────────────────────────────
 async function main() {
-  console.log(`\n${c.bold}${c.cyan}=== CodeTraxis Phase 3.6 Hardening & Validation Suite ===${c.reset}\n`);
+  console.log(`\n${c.bold}${c.cyan}=== CodeIntus Phase 3.6 Hardening & Validation Suite ===${c.reset}\n`);
 
   // 1. JSON Serialization preserves explicit null for git status
   await runTest("1. JSON serialization preserves explicit null keys", async () => {

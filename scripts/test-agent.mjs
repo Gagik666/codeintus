@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Phase 4.1 Automated Test Suite for codetraxisAgent-dist.
+ * Phase 4.1 Automated Test Suite for codeIntusAgent-dist.
  * Tests bounded serialization, all interceptors, network body limits,
  * and disconnected queue policies without modifying production behavior.
  */
@@ -12,9 +12,9 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const DIST_DIR = path.resolve(process.cwd(), "codetraxisAgent-dist");
+const DIST_DIR = path.resolve(process.cwd(), "codeIntusAgent-dist");
 
-// Copy codetraxisAgent-dist to a temp dir with .js extensions on relative imports
+// Copy codeIntusAgent-dist to a temp dir with .js extensions on relative imports
 // so Node.js ESM can load the exact compiled tsc output directly.
 function prepareEsmTempDir() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ct-agent-test-"));
@@ -90,6 +90,32 @@ try {
     pathToFileURL(path.join(tmpDir, "interceptors/xhrInterceptor.js")).href
   );
 
+  await test("Runtime detection separates mobile web, native platforms and Node", () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const nav = { userAgent: "Android Mobile Chrome/131.0 secret", product: "Gecko" };
+    Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true });
+    try {
+      assert.deepEqual(shared.describeRuntime("client"), {
+        platform: "Web", browser: "Chrome 131.0", device: "Mobile", os: "Android",
+      });
+      nav.product = "ReactNative";
+      for (const [constants, os] of [[{systemName:"iOS"}, "iOS"], [{Release:"14"}, "Android"], [{}, undefined]]) {
+        globalThis.__turboModuleProxy = () => ({ getConstants: () => constants });
+        shared.__tv_resetRuntimeMetaCache();
+        const info = shared.describeRuntime("client");
+        assert.equal(info.platform, "React Native");
+        assert.equal(info.os, os);
+        assert.equal(info.browser, undefined);
+      }
+      assert.equal(shared.describeRuntime("server").platform, "Node.js");
+    } finally {
+      delete globalThis.__turboModuleProxy;
+      if (original) Object.defineProperty(globalThis, "navigator", original);
+      else delete globalThis.navigator;
+      shared.__tv_resetRuntimeMetaCache();
+    }
+  });
+
   console.log("\n=== 1. Serialization Tests ===");
 
   await test("Circular object is detected accurately", () => {
@@ -98,6 +124,22 @@ try {
     const res = shared.safeSerializeValue(a, "console");
     assert.equal(res.name, "root");
     assert.equal(res.self, "[circular]");
+  });
+
+  await test("Errors preserve long stacks, custom fields, cycles and redacted causes", () => {
+    const cause = new TypeError("inner");
+    const err = new Error("outer", {cause});
+    Object.defineProperty(err, "code", {value: "E_TEST"});
+    cause.parent = err;
+    err.context = { password: "private-test", tags: [1, 2] };
+    const frames = "    at worker (file.js:123:45)\n".repeat(160);
+    err.stack = "Error: outer\n" + frames + "    at https://user:private-test@test.invalid/a?token=private-test";
+    const result = shared.safeSerializeValue({errors:[err]}, "console").errors[0];
+    assert.ok(result.stack.includes(frames));
+    assert.equal(result.code, "E_TEST");
+    assert.equal(result.cause.name, "TypeError");
+    assert.equal(result.cause.parent, "[circular]");
+    assert.doesNotMatch(JSON.stringify(result), /private-test/);
   });
 
   await test("Repeated non-circular reference is NOT marked circular", () => {
@@ -158,7 +200,9 @@ try {
     assert.equal(res.re, "/abc/gi");
     assert.equal(res.m.__type, "Map");
     assert.equal(res.s.__type, "Set");
-    assert.deepEqual(res.err, { __error: true, name: "TypeError", message: "bad type" });
+    assert.match(res.err.stack, /^TypeError: bad type/);
+    const { stack, ...details } = res.err;
+    assert.deepEqual(details, { __error: true, name: "TypeError", message: "bad type" });
     assert.equal(res.u8, "[binary: Uint8Array 4 bytes]");
     assert.equal(res.ab, "[binary: ArrayBuffer 16 bytes]");
     // Must be JSON.stringify-safe

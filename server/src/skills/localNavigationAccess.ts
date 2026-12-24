@@ -36,7 +36,7 @@ export class LocalNavigationAccess {
     if (grant) grant.lastCall = new Date().toISOString();
   }
   permits(id:string, req: Request) {
-    const transport = req.get("X-CodeTraxis-Transport");
+    const transport = req.get("X-CodeIntus-Transport");
     if (transport !== "mcp" && transport !== "mcp-probe") return this.enabled(id);
     const token = this.bridges.get(id)?.token;
     const provided = Buffer.from(req.get("Authorization") ?? "");

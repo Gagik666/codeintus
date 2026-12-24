@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 /**
- * Smoke test for CodeTraxis Rust Core TypeScript adapter on the server.
+ * Smoke test for CodeIntus Rust Core TypeScript adapter on the server.
  */
 
 const assert = require("assert");
 const path = require("path");
 
-const adapterPath = path.resolve(__dirname, "../server/dist/native/codetraxisCore.js");
+const adapterPath = path.resolve(__dirname, "../server/dist/native/codeIntusCore.js");
 
 try {
   const { isCoreAvailable, getCoreInfo, getCoreLoadError } = require(adapterPath);
@@ -29,7 +29,7 @@ try {
   const info = getCoreInfo();
   console.log("getCoreInfo() result:", info);
 
-  assert.strictEqual(info.name, "codetraxis-core");
+  assert.strictEqual(info.name, "codeintus-core");
   assert.strictEqual(info.runtime, "node");
   assert.strictEqual(info.engine, "rust");
   assert.ok(info.version && info.version.length > 0);

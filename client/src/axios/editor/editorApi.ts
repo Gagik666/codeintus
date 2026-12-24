@@ -70,7 +70,7 @@ async function fetchSessionCredential(signal?: AbortSignal): Promise<string> {
     const res = await smartAxios.get<EditorSessionCredential>("/api/editor/session", {
       signal,
       headers: {
-        "X-CodeTraxis-Client": "web-ui",
+        "X-CodeIntus-Client": "web-ui",
       },
     });
     cachedCredential = res.data;

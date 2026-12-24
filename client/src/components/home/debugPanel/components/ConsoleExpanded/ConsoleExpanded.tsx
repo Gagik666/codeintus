@@ -16,11 +16,15 @@ export const ConsoleExpanded = ({
 }: ConsoleExpandedProps) => (
   <div className={styles.expanded}>
     {event.args.map((arg, i) => {
+      const error = arg as { __error?: boolean; stack?: unknown } | null;
       const section = `arg-${i}`;
       return (
         <div key={i} className={styles.argRow}>
           <span className={styles.argIdx}>{i}</span>
           <div className={styles.argVal}>
+            {error?.__error === true && typeof error.stack === "string" && (
+              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{error.stack}</pre>
+            )}
             <JsonOrText
               value={arg}
               eventId={event.id}

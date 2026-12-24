@@ -40,7 +40,7 @@ function prepareEsmTempDir() {
       }
     }
   };
-  copyAndFix(path.join(ROOT, "codetraxisAgent-dist"), tmp);
+  copyAndFix(path.join(ROOT, "codeIntusAgent-dist"), tmp);
   return tmp;
 }
 
@@ -153,7 +153,7 @@ try {
   process.stdout.write("1. Testing V3 source-map resolution & frame filtering... ");
   const stackSm = [
     "Error: Auth 500",
-    "    at codetraxisAgent/interceptors/fetchInterceptor.ts:12:4",
+    "    at codeIntusAgent/interceptors/fetchInterceptor.ts:12:4",
     "    at dispatchXhr (node_modules/axios/lib/adapters/xhr.js:45:10)",
     "    at refreshAuth (http://localhost:5173/dist/app.js:1:1)",
   ].join("\n");
@@ -270,7 +270,7 @@ try {
   await globalThis.fetch("https://api.ex.com/fail500");
   const evOn500 = captured.find((e) => e.url === "https://api.ex.com/fail500" && e.state !== "pending");
   assert.ok(typeof evOn500.callSiteStack === "string" && evOn500.callSiteStack.length > 0);
-  assert.ok(!evOn500.callSiteStack.includes("codetraxisAgent/"));
+  assert.ok(!evOn500.callSiteStack.includes("codeIntusAgent/"));
 
   delete globalThis.__tv_fetch_installed__;
   if (prevFetch === undefined) delete globalThis.fetch;
@@ -468,7 +468,7 @@ try {
       assert.ok(!r2Done[0].callSiteStack.includes("callerFirstXhr"));
 
       // A3: Real Axios (from RN fixture if present) created BEFORE Axios instrumentation is installed
-      const fixtureAxiosPath = process.env.CODETRAXIS_RN_FIXTURE ? path.join(process.env.CODETRAXIS_RN_FIXTURE, "node_modules/axios/index.js") : "";
+      const fixtureAxiosPath = process.env.CODEINTUS_RN_FIXTURE ? path.join(process.env.CODEINTUS_RN_FIXTURE, "node_modules/axios/index.js") : "";
       if (fs.existsSync(fixtureAxiosPath)) {
         const axiosMod = await import(pathToFileURL(fixtureAxiosPath).href);
         const axios = axiosMod.default ?? axiosMod;
@@ -792,19 +792,19 @@ try {
   process.stdout.write("8. Testing Stage D Release HBC composed source map & fail-closed checks... ");
   {
     const hermescBin =
-      process.env.CODETRAXIS_RN_FIXTURE ? path.join(process.env.CODETRAXIS_RN_FIXTURE, "ios/Pods/hermes-engine/destroot/bin/hermesc") : "";
+      process.env.CODEINTUS_RN_FIXTURE ? path.join(process.env.CODEINTUS_RN_FIXTURE, "ios/Pods/hermes-engine/destroot/bin/hermesc") : "";
     const composeScript =
-      process.env.CODETRAXIS_RN_FIXTURE ? path.join(process.env.CODETRAXIS_RN_FIXTURE, "node_modules/react-native/scripts/compose-source-maps.js") : "";
-    const fixtureRoot = process.env.CODETRAXIS_RN_FIXTURE;
+      process.env.CODEINTUS_RN_FIXTURE ? path.join(process.env.CODEINTUS_RN_FIXTURE, "node_modules/react-native/scripts/compose-source-maps.js") : "";
+    const fixtureRoot = process.env.CODEINTUS_RN_FIXTURE;
     if (fs.existsSync(hermescBin) && fs.existsSync(composeScript)) {
       const { execFileSync } = require("node:child_process");
       const crypto = require("node:crypto");
       const hbcWs = fs.mkdtempSync(path.join(os.tmpdir(), "ct-rt-p3-hbc-"));
       try {
-        process.env.CODETRAXIS_METRO_PACKAGE_ROOT = fixtureRoot;
+        process.env.CODEINTUS_METRO_PACKAGE_ROOT = fixtureRoot;
         fs.mkdirSync(path.join(hbcWs, "src/services"), { recursive: true });
         fs.mkdirSync(path.join(hbcWs, "dist"), { recursive: true });
-        fs.mkdirSync(path.join(hbcWs, ".codetraxis"), { recursive: true });
+        fs.mkdirSync(path.join(hbcWs, ".codeintus"), { recursive: true });
         const srcFile = path.join(hbcWs, "src/services/authService.ts");
         fs.writeFileSync(
           srcFile,
@@ -867,7 +867,7 @@ try {
         // Register verified artifact manifest
         const writeManifest = (override = {}) => {
           fs.writeFileSync(
-            path.join(hbcWs, ".codetraxis/hermes-artifacts.json"),
+            path.join(hbcWs, ".codeintus/hermes-artifacts.json"),
             JSON.stringify({
               artifacts: [
                 {
@@ -978,7 +978,7 @@ try {
         assert.equal(rNoOffsets.status, "unresolved");
         assert.equal(rNoOffsets.reason, "missing_hermes_function_offsets");
       } finally {
-        delete process.env.CODETRAXIS_METRO_PACKAGE_ROOT;
+        delete process.env.CODEINTUS_METRO_PACKAGE_ROOT;
         fs.rmSync(hbcWs, { recursive: true, force: true });
       }
     }

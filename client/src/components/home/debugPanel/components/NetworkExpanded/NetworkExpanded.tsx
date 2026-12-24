@@ -89,6 +89,16 @@ export const NetworkExpanded = ({
   return (
     <div className={styles.expanded}>
       <div className={styles.expandedUrl}>{event.url}</div>
+      {event.state === "error" && (event.error || event.proxyError || !event.status) && (
+        <div className={styles.expandedUrl}>
+          {event.proxied && "CORS Proxy · "}
+          {typeof event.error === "object" && typeof event.error?.name === "string" && event.error.name + " · "}
+          {String(event.proxyError || (typeof event.error === "string" ? event.error : event.error?.message)
+            || "No HTTP response")}
+          {event.cors === "confirmed" && " · CORS blocked"}
+          {event.cors === "suspected" && " · Possible CORS, DNS, TLS or connectivity issue. Check the browser console and preflight."}
+        </div>
+      )}
       <div className={styles.metaRow}>
         {event.status != null && (
           <span className={styles.metaItem}>
@@ -107,6 +117,10 @@ export const NetworkExpanded = ({
         <span className={styles.metaItem}>
           <span className={styles.metaLabel}>Transport</span>
           <span>{event.transport.toUpperCase()}</span>
+        </span>
+        <span className={styles.metaItem}>
+          <span className={styles.metaLabel}>Runtime</span>
+          <span>{event.runtime ?? "client"}</span>
         </span>
       </div>
       {event.sourceLocation && (

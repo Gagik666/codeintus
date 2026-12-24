@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CodeTraxis — Phase 4.7B: Independent Network Expansion State Unit & JSDOM Suite
+ * CodeIntus — Phase 4.7B: Independent Network Expansion State Unit & JSDOM Suite
  *
  * Tests pure helpers, lifecycle pruning/project isolation, real @uiw/react-json-view
  * path-based persistence, Redux upsert preservation, navigation survival, and

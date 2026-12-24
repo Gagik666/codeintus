@@ -7,7 +7,7 @@ const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   ProjectLifecycleController,
@@ -35,7 +35,7 @@ const {
 } = require("../server/dist/utils/indexer/stages/referenceIndexStage");
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-p56-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-p56-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -1442,7 +1442,7 @@ export const slice = createSlice({
 async function main() {
   const dataDir = makeTempDir("appdata");
   try {
-    if (process.env.CODETRAXIS_TEST_EXTRACTOR_V3_ONLY === "1") {
+    if (process.env.CODEINTUS_TEST_EXTRACTOR_V3_ONLY === "1") {
       await testExtractorV3LexicalAndNestedSemantics(dataDir);
       return;
     }

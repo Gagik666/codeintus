@@ -1,3 +1,4 @@
+import {socialRoute} from "./routes/social";
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -11,8 +12,9 @@ import { createAgentRoutes } from './routes/agent.route';
 import { createIndexingRoutes } from './routes/indexing.route';
 import { createGraphRoutes } from './routes/graph.route';
 import { createEditorRoutes } from './routes/editor.route';
+import { installedNextProjectId } from './utils/agent/agentInstaller';
 import { setupDebugHub } from './utils/agent/debugHub';
-import { listFilesCursor } from './native/codetraxisCore';
+import { listFilesCursor } from './native/codeIntusCore';
 import { correlateRuntimeStackToWorkspaceAsync } from './skills/runtimeSourceCorrelator';
 import { getProductionLifecycleController } from './utils/indexer/projectLifecycle';
 import {
@@ -25,10 +27,15 @@ import {
 } from './skills';
 import { createUiOriginPolicy } from './utils/security/uiOriginPolicy';
 
+import { createCorsProxy, corsProxyAvailable } from "./routes/corsProxy";
+
+// Only the local CLI or a development server can offer runtime approval.
+// Read launch settings before loading any project .env file.
+const proxyAvailable = corsProxyAvailable(process.env, process.argv.includes("--local-dashboard"));
 dotenv.config({ quiet: true } as any);
 
-// Generate unique project ID for this server instance
-export const PROJECT_ID = crypto.randomBytes(8).toString('hex');
+const targetDir = process.env.WORKING_DIR || process.cwd();
+export const PROJECT_ID = installedNextProjectId(targetDir) ?? crypto.randomBytes(8).toString('hex');
 
 const app = express();
 const PORT = parseInt(process.env.PORT ?? '3333', 10);
@@ -45,6 +52,13 @@ const skillsRouter = createSkillsHttpRouter({ lifecycle, securityConfig, localNa
 // Native navigation rejects browser-origin requests before the dashboard CORS middleware.
 app.use(LOCAL_NAVIGATION_PREFIX, skillsRouter.router);
 
+// The compiled dashboard doesn't need to trust an unrelated Vite app on port 5173.
+const proxyPolicy = path.basename(__dirname) === "dist"
+    ? createUiOriginPolicy({ port: PORT, isDevelopment: false })
+    : originPolicy;
+const corsProxy = createCorsProxy(proxyPolicy, securityConfig, PROJECT_ID, proxyAvailable);
+app.all("/api/cors/forward", corsProxy.forward);
+
 app.use(cors({
     origin: (origin, cb) => {
         // Allow requests with no origin (curl, Postman, same-origin)
@@ -57,10 +71,12 @@ app.use(cors({
     },
 }));
 app.use(express.json());
+app.post("/api/cors/session", corsProxy.configure);
 
+app.post("/api/social",socialRoute(originPolicy,securityConfig, (id,url,signal) => requestSeoImage(PROJECT_ID,id,url,signal)));
 app.use("/api/tree", treeRoute);
 app.use("/api/file", fileRoute);
-app.use("/api/agent", createAgentRoutes({ projectId: PROJECT_ID, lifecycle, localNavigation, securityConfig, originPolicy, port: PORT }));
+app.use("/api/agent", createAgentRoutes({ onAgentRemoved: corsProxy.reset, projectId: PROJECT_ID, lifecycle, localNavigation, securityConfig, originPolicy, port: PORT }));
 app.use("/api/projects", createIndexingRoutes(lifecycle));
 app.use("/api/projects", createGraphRoutes(lifecycle));
 app.use("/api/editor", createEditorRoutes(lifecycle, { securityConfig, originPolicy }));
@@ -117,7 +133,9 @@ async function getKnownProjectPaths(projectId: string, canonicalRoot: string): P
     return paths;
 }
 
-setupDebugHub(httpServer, {
+const requestSeoImage = setupDebugHub(httpServer, {
+    onAgent: corsProxy.connect,
+    isNextProject: id => id === PROJECT_ID && installedNextProjectId(targetDir) === id,
     enrichNetworkEvent: async (projectId, event) => {
         const project = lifecycle.listOpenProjects().find(
             (entry) => entry.projectId === projectId || entry.runtimeProjectId === projectId
@@ -162,7 +180,6 @@ httpServer.listen(PORT, HOST, () => {
     securityConfig.serverInstanceId = writtenSec.serverInstanceId;
     securityConfig.runtimeInfoPath = writtenSec.runtimeInfoPath;
     securityConfig.activeRuntimePointerPath = writtenSec.activeRuntimePointerPath;
-    const targetDir = process.env.WORKING_DIR || process.cwd();
     process.stdout.write(`ready on http://localhost:${PORT}\nWatching: ${targetDir}\n`);
     lifecycle
         .openProject(targetDir, httpServer, { projectId: PROJECT_ID })
@@ -181,7 +198,7 @@ httpServer.listen(PORT, HOST, () => {
         )
         .catch((err) => {
             process.stderr.write(
-                `[codetraxis] Failed to open project lifecycle for ${targetDir}: ${err instanceof Error ? err.message : String(err)}\n`
+                `[codeintus] Failed to open project lifecycle for ${targetDir}: ${err instanceof Error ? err.message : String(err)}\n`
             );
         });
 });

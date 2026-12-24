@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 3.6: High-Scale Tree Synchronization & Stress Benchmark
+ * CodeIntus — Phase 3.6: High-Scale Tree Synchronization & Stress Benchmark
  *
  * Measures performance across scale tiers:
- *  - CodeTraxis Repo (~300 files)
+ *  - CodeIntus Repo (~300 files)
  *  - 1,000 files
  *  - 10,000 files
  *  - 20,000 files
@@ -44,7 +44,7 @@ const c = {
 };
 
 function createSyntheticProject(fileCount, maxDepth = 4) {
-  const dir = path.join(os.tmpdir(), `codetraxis-scale-${fileCount}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+  const dir = path.join(os.tmpdir(), `codeintus-scale-${fileCount}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
   fs.mkdirSync(dir, { recursive: true });
 
   fs.writeFileSync(
@@ -55,7 +55,7 @@ function createSyntheticProject(fileCount, maxDepth = 4) {
 
   try {
     execSync("git init -q", { cwd: dir });
-    execSync("git config user.email 'bench@codetraxis.local'", { cwd: dir });
+    execSync("git config user.email 'bench@codeintus.local'", { cwd: dir });
     execSync("git config user.name 'Benchmark'", { cwd: dir });
   } catch (_) {}
 
@@ -251,11 +251,11 @@ async function benchmarkTier(name, fileCount, isRepo = false) {
 
 async function main() {
   console.log(`\n${c.bold}================================================================${c.reset}`);
-  console.log(`${c.bold}${c.magenta}   CodeTraxis — High-Scale Incremental Tree Benchmark${c.reset}`);
+  console.log(`${c.bold}${c.magenta}   CodeIntus — High-Scale Incremental Tree Benchmark${c.reset}`);
   console.log(`${c.bold}================================================================${c.reset}`);
 
   const results = [];
-  results.push(await benchmarkTier("CodeTraxis Repo", 310, true));
+  results.push(await benchmarkTier("CodeIntus Repo", 310, true));
   results.push(await benchmarkTier("1,000 Files", 1000));
   results.push(await benchmarkTier("10,000 Files", 10000));
   results.push(await benchmarkTier("20,000 Files", 20000));

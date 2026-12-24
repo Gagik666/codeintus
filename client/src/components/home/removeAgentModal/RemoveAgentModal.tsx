@@ -80,7 +80,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
       }
     }
 
-    // 2. CodeTraxis AI Agent Skills removal (independent)
+    // 2. CodeIntus AI Agent Skills removal (independent)
     let pendingConfirmation = false;
     if (selectedSkills.length > 0) {
       try {
@@ -90,7 +90,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
             pendingConfirmation = true;
             setModifiedWarning(res.modifiedByClient);
           } else {
-            errors.push(res.error ?? "Failed to remove CodeTraxis Agent Skill.");
+            errors.push(res.error ?? "Failed to remove CodeIntus Agent Skill.");
           }
         } else {
           onSkillsChanged?.();
@@ -126,7 +126,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
             </svg>
           </div>
           <div>
-            <div className={styles.title}>Remove CodeTraxis Integrations</div>
+            <div className={styles.title}>Remove CodeIntus Integrations</div>
             <div className={styles.subtitle}>Other user skills and directories remain untouched</div>
           </div>
         </div>
@@ -143,7 +143,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
                   />
                   <strong>Runtime Debug Agent</strong>
                 </span>
-                <code className={styles.code}>codetraxisAgent/</code>
+                <code className={styles.code}>codeIntusAgent/</code>
               </label>
             </div>
           )}
@@ -151,7 +151,7 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
           {installedSkills.length > 0 && (
             <div className={styles.sectionBox}>
               <div style={{ fontSize: 11, color: "#9ca3af", marginBottom: 8, fontWeight: 600 }}>
-                CodeTraxis AI Agent Skills
+                CodeIntus AI Agent Skills
               </div>
               <p>Disconnecting a Skill also revokes tokenless navigation for this project.</p>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -178,14 +178,14 @@ export const RemoveAgentModal = ({ onClose, onConfirm, onSkillsChanged }: Remove
           )}
 
           {!runtimeInstalled && installedSkills.length === 0 && (
-            <div>No CodeTraxis runtime agent or AI Agent Skills are currently installed in this project.</div>
+            <div>No CodeIntus runtime agent or AI Agent Skills are currently installed in this project.</div>
           )}
         </div>
 
         {modifiedWarning && (
           <div className={styles.warnBox} data-testid="remove-skill-modified-warning">
             <div>
-              <strong>User modifications detected inside CodeTraxis Skill:</strong>
+              <strong>User modifications detected inside CodeIntus Skill:</strong>
               {modifiedWarning.map((item) => (
                 <div key={item.client}>
                   • {CLIENT_LABELS[item.client]}: {item.modifiedFiles.join(", ")}

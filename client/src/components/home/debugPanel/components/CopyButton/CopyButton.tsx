@@ -2,7 +2,7 @@ import { useState } from "react";
 import type React from "react";
 import styles from "./CopyButton.module.css";
 
-export const CopyButton = ({ text }: { text: string | null }) => {
+export const CopyButton = ({ text, compactLabel }: { text: string | null; compactLabel?: string }) => {
   const [copied, setCopied] = useState(false);
 
   if (!text) return null;
@@ -19,7 +19,8 @@ export const CopyButton = ({ text }: { text: string | null }) => {
     <button
       className={`${styles.copyBtn} ${copied ? styles.copyBtnDone : ""}`}
       onClick={handleCopy}
-      title="Copy to clipboard"
+      title={copied ? "Copied" : compactLabel ?? "Copy to clipboard"}
+      aria-label={compactLabel ? (copied ? "Copied" : compactLabel) : undefined}
     >
       {copied ? (
         <>
@@ -35,7 +36,7 @@ export const CopyButton = ({ text }: { text: string | null }) => {
           >
             <polyline points="20 6 9 17 4 12" />
           </svg>
-          Copied
+          {!compactLabel && "Copied"}
         </>
       ) : (
         <>
@@ -52,7 +53,7 @@ export const CopyButton = ({ text }: { text: string | null }) => {
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
           </svg>
-          Copy
+          {!compactLabel && "Copy"}
         </>
       )}
     </button>

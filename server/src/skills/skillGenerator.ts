@@ -12,15 +12,15 @@ import {
   SKILL_TEMPLATE_VERSION,
   SUPPORTED_SKILL_CLIENTS,
 } from "./skillTypes";
-import { CODETRAXIS_OWNERSHIP_MARKER } from "./managedSkillBundles";
+import { CODEINTUS_OWNERSHIP_MARKER } from "./managedSkillBundles";
 
-export { CODETRAXIS_OWNERSHIP_MARKER } from "./managedSkillBundles";
+export { CODEINTUS_OWNERSHIP_MARKER } from "./managedSkillBundles";
 
 export function sha256Hex(content: string | Buffer): string {
   return crypto.createHash("sha256").update(content).digest("hex");
 }
 
-export function readCodeTraxisPackageVersion(): string {
+export function readCodeIntusPackageVersion(): string {
   try {
     const candidates = [
       path.resolve(__dirname, "../../../package.json"),
@@ -35,7 +35,7 @@ export function readCodeTraxisPackageVersion(): string {
   } catch {
     // ignore package read errors
   }
-  return "1.0.6";
+  return "1.0.6-beta.1";
 }
 
 export function detectActiveRuntimeProjectId(
@@ -232,7 +232,7 @@ export function readExistingSkillMetadata(targetDir: string): SkillMetadataDocum
     const lstat = fs.lstatSync(metaPath);
     if (lstat.isSymbolicLink() || !lstat.isFile()) return null;
     const parsed = JSON.parse(fs.readFileSync(metaPath, "utf8")) as Partial<SkillMetadataDocument>;
-    if (parsed.ownershipMarker === CODETRAXIS_OWNERSHIP_MARKER) {
+    if (parsed.ownershipMarker === CODEINTUS_OWNERSHIP_MARKER) {
       return parsed as SkillMetadataDocument;
     }
     return null;
@@ -243,7 +243,7 @@ export function readExistingSkillMetadata(targetDir: string): SkillMetadataDocum
 
 export function inspectSkillDirectory(targetDir: string): {
   exists: boolean;
-  isOwnedByCodeTraxis: boolean;
+  isOwnedByCodeIntus: boolean;
   conflictingFiles: string[];
   modifiedManagedFiles: string[];
   unmodifiedManagedFiles: string[];
@@ -253,7 +253,7 @@ export function inspectSkillDirectory(targetDir: string): {
   if (!fs.existsSync(targetDir)) {
     return {
       exists: false,
-      isOwnedByCodeTraxis: false,
+      isOwnedByCodeIntus: false,
       conflictingFiles: [],
       modifiedManagedFiles: [],
       unmodifiedManagedFiles: [],
@@ -266,7 +266,7 @@ export function inspectSkillDirectory(targetDir: string): {
   if (lstatDir.isSymbolicLink() || !lstatDir.isDirectory()) {
     return {
       exists: true,
-      isOwnedByCodeTraxis: false,
+      isOwnedByCodeIntus: false,
       conflictingFiles: [path.basename(targetDir)],
       modifiedManagedFiles: [],
       unmodifiedManagedFiles: [],
@@ -279,7 +279,7 @@ export function inspectSkillDirectory(targetDir: string): {
   if (topEntries.length === 0) {
     return {
       exists: true,
-      isOwnedByCodeTraxis: true,
+      isOwnedByCodeIntus: true,
       conflictingFiles: [],
       modifiedManagedFiles: [],
       unmodifiedManagedFiles: [],
@@ -306,7 +306,7 @@ export function inspectSkillDirectory(targetDir: string): {
     const symlinkEntries = collectSymlinksOnly(targetDir);
     return {
       exists: true,
-      isOwnedByCodeTraxis: false,
+      isOwnedByCodeIntus: false,
       conflictingFiles: topEntries,
       modifiedManagedFiles: [],
       unmodifiedManagedFiles: [],
@@ -358,7 +358,7 @@ export function inspectSkillDirectory(targetDir: string): {
 
   return {
     exists: true,
-    isOwnedByCodeTraxis: true,
+    isOwnedByCodeIntus: true,
     conflictingFiles: [...modifiedManagedFiles],
     modifiedManagedFiles,
     unmodifiedManagedFiles,
@@ -369,13 +369,13 @@ export function inspectSkillDirectory(targetDir: string): {
 
 export function checkSkillDirectoryConflicts(targetDir: string): {
   exists: boolean;
-  isOwnedByCodeTraxis: boolean;
+  isOwnedByCodeIntus: boolean;
   conflictingFiles: string[];
 } {
   const inspection = inspectSkillDirectory(targetDir);
   return {
     exists: inspection.exists,
-    isOwnedByCodeTraxis: inspection.isOwnedByCodeTraxis,
+    isOwnedByCodeIntus: inspection.isOwnedByCodeIntus,
     conflictingFiles: inspection.conflictingFiles,
   };
 }
@@ -422,12 +422,12 @@ export function generateSkillBundle(
       `Security: Refusing to operate inside Skill directory containing symbolic links (${inspection.symlinkEntries.join(", ")}).`
     );
   }
-  if (inspection.exists && !inspection.isOwnedByCodeTraxis && !options.force) {
+  if (inspection.exists && !inspection.isOwnedByCodeIntus && !options.force) {
     throw new Error(
-      `Conflict at '${outputDir}': directory contains non-CodeTraxis files (${inspection.conflictingFiles.join(", ")}). Pass --force to overwrite.`
+      `Conflict at '${outputDir}': directory contains non-CodeIntus files (${inspection.conflictingFiles.join(", ")}). Pass --force to overwrite.`
     );
   }
-  if (inspection.modifiedManagedFiles.length > 0 && inspection.isOwnedByCodeTraxis && !options.force) {
+  if (inspection.modifiedManagedFiles.length > 0 && inspection.isOwnedByCodeIntus && !options.force) {
     throw new Error(
       `Conflict at '${outputDir}': user-modified files detected (${inspection.modifiedManagedFiles.join(", ")}). Pass --force to replace.`
     );
@@ -470,7 +470,7 @@ export function generateSkillBundle(
     skillName: SKILL_NAME,
     skillVersion: SKILL_TEMPLATE_VERSION,
     skillSchemaVersion: SKILL_SCHEMA_VERSION,
-    codetraxisVersion: readCodeTraxisPackageVersion(),
+    codeIntusVersion: readCodeIntusPackageVersion(),
     ...(options.clientId ? { clientId: options.clientId } : {}),
     ...(mergedClients.length > 0 ? { installedForClients: mergedClients } : {}),
     ...(relInstallPath ? { installPath: relInstallPath } : {}),
@@ -478,7 +478,7 @@ export function generateSkillBundle(
     ...(connectionPort ? { connection: { port: connectionPort, ...(localNavigation ? { localNavigation: true } : {}) } } : {}),
     generatedAt: new Date().toISOString(),
     supportedClients: [...SUPPORTED_SKILL_CLIENTS],
-    ownershipMarker: CODETRAXIS_OWNERSHIP_MARKER,
+    ownershipMarker: CODEINTUS_OWNERSHIP_MARKER,
     managedFiles,
   };
 

@@ -8,7 +8,7 @@ const path = require("node:path");
 
 const { ProjectLifecycleController } = require("../server/dist/utils/indexer/projectLifecycle");
 const { ProjectQueryService } = require("../server/dist/skills/projectQueryService");
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 const SEMANTIC_EDGE_TYPES = new Set([
   "calls_symbol",
@@ -28,7 +28,7 @@ const CONTAINMENT_EDGE_TYPES = new Set([
 ]);
 
 async function main() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase10c-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase10c-"));
   const project = path.join(root, "project");
   const dataDir = path.join(root, "data");
 
@@ -108,7 +108,7 @@ export const codes = { 402: "billing_payment_required" };
 
   // --- Adversarial Distractor 2: Generated integration agent + icon asset ---
   write(
-    "codetraxisAgent/index.js",
+    "codeIntusAgent/index.js",
     `export function captureBillingChargeRequest(requestHeaders) {
   return { billing: true, charge: true, ledger: true, status: true, requestHeaders };
 }
@@ -183,7 +183,7 @@ export function verifyWebhookSignature(rawBody: string, signatureHeader: string)
 
     // Top 3 files must NOT include generated agent or icon asset
     const top3Files = navFiles.slice(0, 3);
-    assert(!top3Files.some((f) => f.startsWith("codetraxisAgent/")), `Generated agent ranked too high: ${JSON.stringify(top3Files)}`);
+    assert(!top3Files.some((f) => f.startsWith("codeIntusAgent/")), `Generated agent ranked too high: ${JSON.stringify(top3Files)}`);
     assert(!top3Files.some((f) => f.includes("BillingChargeIcon")), `Icon asset ranked too high: ${JSON.stringify(top3Files)}`);
 
     // Suggested entry points must be clean, executable workflow symbols (no generated agent, no icon, no passive type/constant, no generic)
@@ -191,7 +191,7 @@ export function verifyWebhookSignature(rawBody: string, signatureHeader: string)
     const epPaths = nav.suggestedEntryPoints.map((ep) => ep.relativePath);
     assert(epNames.length >= 2, `Expected >=2 suggested entry points, got: ${JSON.stringify(epNames)}`);
     for (const ep of nav.suggestedEntryPoints) {
-      assert(!String(ep.relativePath || "").startsWith("codetraxisAgent/"), `Agent symbol leaked into entry points: ${JSON.stringify(ep)}`);
+      assert(!String(ep.relativePath || "").startsWith("codeIntusAgent/"), `Agent symbol leaked into entry points: ${JSON.stringify(ep)}`);
       assert(!["from", "service", "status", "TBillingChargeStatus", "BILLING_CHARGE_LABELS", "BillingChargeIcon"].includes(ep.name),
         `Non-executable/generic/icon symbol leaked into entry points: ${JSON.stringify(ep)}`);
     }
@@ -222,10 +222,10 @@ export function verifyWebhookSignature(rawBody: string, signatureHeader: string)
       exactIcon.candidates.some((c) => c.unit.title === "BillingChargeIcon" && c.relevanceReasons.includes("exact_symbol_name")),
       "Exact lookup for BillingChargeIcon must still work"
     );
-    const exactAgent = await svc.searchProjectKnowledge("codetraxisAgent/index.js", { limit: 10 });
+    const exactAgent = await svc.searchProjectKnowledge("codeIntusAgent/index.js", { limit: 10 });
     assert(
-      exactAgent.candidates.some((c) => c.unit.relativePath === "codetraxisAgent/index.js"),
-      "Exact path lookup for codetraxisAgent/index.js must still work"
+      exactAgent.candidates.some((c) => c.unit.relativePath === "codeIntusAgent/index.js"),
+      "Exact path lookup for codeIntusAgent/index.js must still work"
     );
     const exactConst = await svc.searchProjectKnowledge("BILLING_CHARGE_LABELS", { limit: 10 });
     assert(

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.1: Storage Core Benchmark Harness (Isolated Subprocess per Scale)
+ * CodeIntus — Phase 5.1: Storage Core Benchmark Harness (Isolated Subprocess per Scale)
  *
- * Benchmarks actual NAPI-RS AsyncTask production Storage Core (`codetraxisCore.js`)
+ * Benchmarks actual NAPI-RS AsyncTask production Storage Core (`codeIntusCore.js`)
  * using /usr/bin/time -l on macOS for exact isolated Peak RSS & CPU measurements.
  */
 
@@ -13,7 +13,7 @@ const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { spawnSync } = require("node:child_process");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 function percentile(sorted, p) {
   if (sorted.length === 0) return 0;
@@ -400,7 +400,7 @@ if (process.argv.includes("--worker-scale")) {
   const outPath = outIdx !== -1 ? process.argv[outIdx + 1] : null;
   const skip1M = process.argv.includes("--skip-1m");
 
-  console.log("=== CodeTraxis Phase 5.1 Storage Core Benchmark Suite ===");
+  console.log("=== CodeIntus Phase 5.1 Storage Core Benchmark Suite ===");
 
   const batchStudyNormal = measureIsolatedSubprocess(["--worker-batch-study", "normal"]);
   const batchStudyFull = measureIsolatedSubprocess(["--worker-batch-study", "full"]);

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const { ProjectLifecycleController } = require("../server/dist/utils/indexer");
 
 async function waitFor(predicate, timeoutMs = 5000) {
@@ -19,7 +19,7 @@ async function waitFor(predicate, timeoutMs = 5000) {
 }
 
 async function main() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-native-overwrite-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-native-overwrite-"));
   const projectRoot = path.join(root, "project");
   const dataDir = path.join(root, "data");
   fs.mkdirSync(path.join(projectRoot, "src"), { recursive: true });

@@ -23,7 +23,7 @@ export async function runStdio(descriptor: string) {
       return current.diagnostics === true && current.token === token && current.projectId === projectId;
     } catch { return false; }
   }
-  const server = new McpServer({name: "codetraxis", version: "1.0.0"});
+  const server = new McpServer({name: "codeintus", version: "1.0.0"});
   const base = `http://127.0.0.1:${port}/api/navigation/v1`;
   const budget = z.number().int().min(400).max(24000).optional();
   const symbolId = z.string().regex(/^(?:sym:)?[A-Za-z0-9_-]{1,128}$/);
@@ -37,7 +37,7 @@ export async function runStdio(descriptor: string) {
       content:{type:"text"; text:string}[]; isError:boolean}>)=>unknown;
   function tool(name: string, description: string, schema: z.AnyZodObject, method: "POST"|"GET",
     route: string | ((args: Params) => string)) {
-    register("codetraxis_" + name, {description, inputSchema:schema.strict(),
+    register("codeintus_" + name, {description, inputSchema:schema.strict(),
       annotations: {readOnlyHint:true, destructiveHint:false, openWorldHint:false}},
     async (input: Params, extra) => {
       const args = {...input, projectId} as Params;
@@ -55,7 +55,7 @@ export async function runStdio(descriptor: string) {
       try {
         const response = await fetch(url, {method, body, redirect:"error", signal:controller.signal,
           headers: {Authorization: "Bearer " + token, ...(body ? {"Content-Type":"application/json"} : {}),
-            "X-CodeTraxis-Transport": process.env.CODETRAXIS_MCP_PROBE === "1" ? "mcp-probe" : "mcp"}});
+            "X-CodeIntus-Transport": process.env.CODEINTUS_MCP_PROBE === "1" ? "mcp-probe" : "mcp"}});
         status = response.status;
         const chunks: Uint8Array[] = [];
         const reader = response.body?.getReader();
@@ -81,7 +81,7 @@ export async function runStdio(descriptor: string) {
         extra.signal.removeEventListener("abort", abort);
         if (diagnosticsEnabled()) {
           recordDiagnostic(path.join(path.dirname(descriptor),projectId+".mcp.jsonl"),{
-            tool:name, probe:process.env.CODETRAXIS_MCP_PROBE==="1", status,
+            tool:name, probe:process.env.CODEINTUS_MCP_PROBE==="1", status,
             durationMs:Math.round(performance.now()-start), requestBytes:Buffer.byteLength(body ?? url.search),
             responseBytes:bytes, responseSha256:digest, deliveredToBridge:Boolean(digest),
           });
@@ -97,9 +97,9 @@ export async function runStdio(descriptor: string) {
     z.object({cursor:z.string().regex(/^[a-f0-9-]{36}\.\d{1,6}$/),maxTokens:budget}),"POST","/context/continue");
   tool("search","Search indexed knowledge.",SearchRequestSchema.omit(noProject),"POST","/search");
   tool("find_symbols","Find indexed symbols.",FindSymbolRequestSchema.omit(noProject).extend({limit:z.number().int().min(1).max(100).optional()}),"POST","/symbols/find");
-  tool("inspect_symbol","Inspect a returned symbol ID and verified excerpts.",z.object({symbolId,maxTokens:z.number().int().min(1).max(16000).optional(),maxExcerpts:z.number().int().min(1).max(16).optional()}),"GET",args=>"/symbols/"+encodeURIComponent(String(args.symbolId)));
+  tool("inspect_symbol","Inspect a symbol. Use view=implementation for compact verified cross-file evidence and follow nextCursor.",z.object({symbolId,view:z.literal("implementation").optional(),maxBytes:z.number().int().min(1600).max(64000).optional(),maxTokens:z.number().int().min(1).max(16000).optional(),maxExcerpts:z.number().int().min(1).max(16).optional()}),"GET",args=>"/symbols/"+encodeURIComponent(String(args.symbolId)));
   tool("symbol_references","Inspect incoming references. includeSource requests verified call sites.",z.object({symbolId,includeSource:z.boolean().optional(),limit:z.number().int().min(1).max(40).optional()}),"GET",args=>"/symbols/"+encodeURIComponent(String(args.symbolId))+"/references");
-  tool("inspect_file","Use focus.task with a file, focus.symbolId or focus.range for verified behavioral evidence. view=inventory lists file contents.",FileContextRequestSchema.omit(noProject),"POST","/files/context");
+  tool("inspect_file","Use focus.task with a file, focus.symbolId or nested focus.range (e.g. {focus:{task:'Inspect lines',range:{startLine:1,endLine:2}}}) for verified behavioral evidence. view=inventory lists file contents.",FileContextRequestSchema.omit(noProject),"POST","/files/context");
   tool("graph_path","Inspect a static path, optionally with verified source.",GraphPathRequestSchema.omit(noProject),"POST","/graph/path");
   tool("graph_neighbors","Inspect adjacent graph nodes and edges.",GraphNeighborsRequestSchema.omit(noProject),"POST","/graph/neighbors");
   tool("find_literal","Find indexed literal locations.",z.object({query:z.string().min(1).max(256),limit:z.number().int().min(1).max(40).optional()}),"POST","/literals/search");
@@ -112,6 +112,6 @@ export async function runStdio(descriptor: string) {
 }
 
 if (require.main === module) runStdio(process.argv[2]).catch(() => {
-  process.stderr.write("CodeTraxis MCP unavailable. Reconnect the project in Connect Agent.\n");
+  process.stderr.write("CodeIntus MCP unavailable. Reconnect the project in Connect Agent.\n");
   process.exitCode = 1;
 });

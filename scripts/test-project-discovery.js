@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 5.3: Project Discovery Stage Verification Suite
+ * CodeIntus — Phase 5.3: Project Discovery Stage Verification Suite
  *
  * Tests real ProjectDiscoveryStage + Rust scanner + SQLite Storage Core v2 + Watcher/Lifecycle:
  *  - Section 8 audits (registry, over-budget rejection, cancellation, pause safety, close cleanup)
@@ -16,7 +16,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   ProjectLifecycleController,
@@ -33,7 +33,7 @@ function writeProjectFile(root, relPath, content) {
 }
 
 async function runTests() {
-  console.log("=== CodeTraxis Phase 5.3 Project Discovery Verification Suite ===\n");
+  console.log("=== CodeIntus Phase 5.3 Project Discovery Verification Suite ===\n");
   assert.equal(core.isCoreAvailable(), true, "Rust core required");
 
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ct_p53_test_"));

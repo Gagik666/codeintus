@@ -1,7 +1,7 @@
 import type {
   StoredAstArtifactRecord,
   StoredParseResultRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import {
   AST_FORMAT_ID,
   AST_NORMALIZATION_VERSION,

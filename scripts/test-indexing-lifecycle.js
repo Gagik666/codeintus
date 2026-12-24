@@ -12,7 +12,7 @@ const {
   listStageStates,
   getStageState,
   updateStageState,
-} = require("../server/dist/native/codetraxisCore");
+} = require("../server/dist/native/codeIntusCore");
 const {
   IndexPipelineManager,
   ProjectLifecycleController,
@@ -242,7 +242,7 @@ function createSampleTsReactProject(rootDir) {
       2
     )
   );
-  writeFileEnsure(path.join(rootDir, ".gitignore"), "node_modules/\ndist/\n.codetraxis/\n");
+  writeFileEnsure(path.join(rootDir, ".gitignore"), "node_modules/\ndist/\n.codeintus/\n");
   writeFileEnsure(path.join(rootDir, "README.md"), "# Sample App\nInitial docs.\n");
   writeFileEnsure(
     path.join(rootDir, "src/utils/math.ts"),
@@ -687,7 +687,7 @@ async function runIncrementalWatcherAndSyntaxTests() {
 
     // 3D. .gitignore edit triggers safe incremental pipeline update -> ready
     const beforeIgnore = lifecycle.pipelineManager.getProjectIndexingSnapshot(handle.canonicalRoot);
-    writeFileEnsure(path.join(projDir, ".gitignore"), "node_modules/\ndist/\n.codetraxis/\n*.log\n");
+    writeFileEnsure(path.join(projDir, ".gitignore"), "node_modules/\ndist/\n.codeintus/\n*.log\n");
     await waitForCondition(() => {
       const s = lifecycle.pipelineManager.getProjectIndexingSnapshot(handle.canonicalRoot);
       return s && s.revision > beforeIgnore.revision && s.overallStatus === "ready";

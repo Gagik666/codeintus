@@ -13,8 +13,8 @@ async function main() {
   try {
     fs.mkdirSync(root);
     const snapshot = process.argv[2];
-    if (snapshot) assert.ok(process.env.CODETRAXIS_REPLAY_MANIFEST, "Set CODETRAXIS_REPLAY_MANIFEST to a trusted external snapshot manifest");
-    const replay = snapshot && require(path.resolve(process.env.CODETRAXIS_REPLAY_MANIFEST));
+    if (snapshot) assert.ok(process.env.CODEINTUS_REPLAY_MANIFEST, "Set CODEINTUS_REPLAY_MANIFEST to a trusted external snapshot manifest");
+    const replay = snapshot && require(path.resolve(process.env.CODEINTUS_REPLAY_MANIFEST));
     const file = snapshot ? replay.file : "settlement.ts";
     const dest = path.join(root,file);
     if (snapshot) {

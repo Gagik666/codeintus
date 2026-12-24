@@ -1,5 +1,5 @@
 import {getAstArtifactByFileId, getFileByPath, getFileDependencies, getParseResultsByFileIds, getSymbolsByFileId,
-  type StoredFileRecord, type StoredDependencyRecord} from "../native/codetraxisCore";
+  type StoredSymbolRecord, type StoredFileRecord, type StoredDependencyRecord} from "../native/codeIntusCore";
 import {decodeValidatedAstArtifact} from "../utils/indexer/parsers/validatedAstArtifact";
 import {MAX_DECOMPRESSED_AST_BYTES, type NormalizedAstNode as Node} from "../utils/indexer/parsers/parserTypes";
 import {ContextSourceReadCache} from "../utils/indexer/knowledge/sourceExcerptReader";
@@ -44,7 +44,7 @@ function writtenBindings(root:Node) {
 // Walk only explicit named ES module bindings. Every visited module is an anchor
 // for freshness checks, even when its text is not included on the current page.
 export async function crossFileImplementations(root:string, origin:StoredFileRecord, names:Set<string>,
-  cache:ContextSourceReadCache, visible:(ids:number[])=>Promise<Map<number,{relativePath:string}>>, signal?:AbortSignal) {
+  cache:ContextSourceReadCache, visible:(ids:number[])=>Promise<Map<number,{relativePath:string}>>, signal?:AbortSignal, explicit?:StoredSymbolRecord | null) {
   const modules = new Map<number,Module>();
   async function load(file:StoredFileRecord) {
     if (modules.has(file.fileId)) return modules.get(file.fileId);
@@ -123,8 +123,19 @@ export async function crossFileImplementations(root:string, origin:StoredFileRec
   const module = await load(origin);
   if (!module) return result;
   for (const name of names) {
-    let candidate = await resolve(module,name,false,undefined,new Set());
-    if (!candidate) candidate = await resolve(module,name,true,undefined,new Set());
+    // An explicit ID must refer to this top-level binding, even if a nested
+    // declaration uses the same name. Indexed declarations can span a specifier.
+    const selected = explicit?.name === name ? explicit : undefined;
+    const matchesOrigin = (node:Node | undefined) => !selected ||
+      (node?.s !== undefined && node.e !== undefined &&
+       selected.startOffset <= node.s && selected.endOffset >= node.e);
+    const specifier = (type:string, key:string) => module.statements.some(statement =>
+      statement.c?.some(spec => spec.t === type && child(spec,key)?.n === name && matchesOrigin(child(spec,key))));
+    let relationKind:FocusCandidate["relationKind"] = "named_module_binding";
+    let candidate = !selected || specifier("ImportSpecifier","local")
+      ? await resolve(module,name,false,undefined,new Set()) : undefined;
+    if (!candidate && (!selected || specifier("ExportSpecifier","exported")))
+      candidate = await resolve(module,name,true,undefined,new Set());
     if (!candidate) {
       for (const d of module.declarations) {
         const id = child(d,"id"), init=child(d,"init");
@@ -132,7 +143,7 @@ export async function crossFileImplementations(root:string, origin:StoredFileRec
         const entry=id.c?.find(p=>!p.m?.computed && child(p,"value")?.n===name);
         const action=child(entry,"key")?.n;
         const owner=child(init,"object");
-        if (!action || owner?.t!=="Identifier" || module.written.has(owner.n!)) continue;
+        if (!matchesOrigin(child(entry,"value")) || !action || owner?.t!=="Identifier" || module.written.has(owner.n!)) continue;
         const slice=module.declarations.find(v=>child(v,"id")?.n===owner.n);
         const factory=child(slice,"init"), callee=child(factory,"callee");
         if (factory?.t!=="CallExpression" || callee?.t!=="Identifier" || !module.dependencies.some(dep=>
@@ -140,10 +151,11 @@ export async function crossFileImplementations(root:string, origin:StoredFileRec
           !dep.isTypeOnly && dep.importedName==="createSlice" && dep.localName===callee.n)) continue;
         const reducers=child(property(child(factory,"arguments"),"reducers"),"value");
         if (reducers?.t==="Identifier" && reducers.n) candidate=await resolve(module,reducers.n,false,action,new Set());
+        relationKind = "redux_case_reducer";
         break;
       }
     }
-    if (candidate && candidate.file?.fileId!==origin.fileId) result.push({...candidate,requirement:name});
+    if (candidate && candidate.file?.fileId!==origin.fileId) result.push({...candidate,requirement:name,relationKind});
   }
   return result;
 }

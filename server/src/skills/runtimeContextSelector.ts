@@ -137,7 +137,7 @@ const EXPLICIT_FAILURE_INTENT_BONUS = 100;
 
 function normalizeEndpointPath(raw: string): string | null {
   try {
-    const parsed = new URL(raw, "http://codetraxis.local");
+    const parsed = new URL(raw, "http://codeintus.local");
     let normalized = parsed.pathname.replace(/\/{2,}/g, "/");
     if (normalized.length > 1) normalized = normalized.replace(/\/+$/, "");
     return normalized.toLowerCase();

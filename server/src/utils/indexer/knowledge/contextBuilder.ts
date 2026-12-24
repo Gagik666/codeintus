@@ -42,7 +42,7 @@ import {
   type StoredModuleExportRecord,
   type StoredSymbolRecord,
   type StoredSymbolReferenceRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import type { IndexPipelineManager } from "../indexPipelineManager";
 import type { StageStorageFacade } from "../stageTypes";
 import { decodeAstDocument, type NormalizedAstDocument } from "../parsers/parserTypes";
@@ -176,7 +176,7 @@ const VARIABLE_KIND_MULTIPLIER = 0.9;
 const MIN_COMBINED_SPECIFICITY_FACTOR = 0.15;
 const MAX_COMBINED_SPECIFICITY_FACTOR = 1.0;
 
-// Import-expansion baseline prototype constants (Step 2, flag-gated via CODETRAXIS_IMPORT_EXPANSION_BASELINE=1, off by default)
+// Import-expansion baseline prototype constants (Step 2, flag-gated via CODEINTUS_IMPORT_EXPANSION_BASELINE=1, off by default)
 const MAX_IMPORT_EXPANSION_ANCHORS = 4;
 const MAX_IMPORT_FANOUT_PER_DIR = 6;
 const MAX_IMPORT_NEIGHBORS_PER_ANCHOR = 8;
@@ -186,7 +186,7 @@ const IMPORT_NEIGHBOR_DECAY = 0.65;
 const TEST_FILE_DEMOTE_FACTOR = 0.45;
 const MAX_SYMBOLS_PER_FILE_IN_WINDOW = 4;
 
-// Phase C in-memory expansion constants (flag-gated, off by default)
+// In-memory expansion is disabled by default and controlled by a feature flag.
 const MAX_REF_EXPANSION_ANCHORS = 4;
 const MAX_REF_HOP1_PER_ANCHOR = 6;
 const MAX_REF_HOP2_PER_BRANCH = 3;
@@ -243,11 +243,11 @@ const EDGE_TYPE_FANIN_LIMITS: Record<ExtractedRefKind, number> = {
 };
 
 function getExpTwoLayerGraph(): boolean {
-  return process.env.CODETRAXIS_EXP_TWO_LAYER_GRAPH === "1";
+  return process.env.CODEINTUS_EXP_TWO_LAYER_GRAPH === "1";
 }
 
 function getExpHubPolicy(): boolean {
-  return process.env.CODETRAXIS_EXP_HUB_POLICY === "1";
+  return process.env.CODEINTUS_EXP_HUB_POLICY === "1";
 }
 
 function isTraversalOwnerSymbol(symbol: StoredSymbolRecord): boolean {
@@ -308,7 +308,7 @@ function resolveEnclosingTraversalOwner(
 }
 
 function getConfiguredGraphTokenBound(maxTokens: number, optBound?: number): number {
-  const envRaw = Number(process.env.CODETRAXIS_TWO_LAYER_MAX_GRAPH_TOKENS ?? "0");
+  const envRaw = Number(process.env.CODEINTUS_TWO_LAYER_MAX_GRAPH_TOKENS ?? "0");
   const fallback = Math.floor(maxTokens * MAX_TWO_LAYER_TOKEN_SHARE);
   const raw =
     typeof optBound === "number" && Number.isFinite(optBound)
@@ -340,11 +340,11 @@ function scoreResolvedConfidence(reason: string): number {
 }
 
 function getExpFileWindow(): boolean {
-  return process.env.CODETRAXIS_EXP_FILE_WINDOW === "1";
+  return process.env.CODEINTUS_EXP_FILE_WINDOW === "1";
 }
 
 function getExpFileWindowRawLimit(limit: number): number {
-  const override = Number(process.env.CODETRAXIS_EXP_FILE_WINDOW_RAW_LIMIT ?? "0");
+  const override = Number(process.env.CODEINTUS_EXP_FILE_WINDOW_RAW_LIMIT ?? "0");
   if (Number.isFinite(override) && override > 0) {
     return Math.min(200, Math.max(limit * 4, Math.trunc(override)));
   }
@@ -352,11 +352,11 @@ function getExpFileWindowRawLimit(limit: number): number {
 }
 
 function getExpDemoteTests(): boolean {
-  return process.env.CODETRAXIS_EXP_DEMOTE_TESTS === "1";
+  return process.env.CODEINTUS_EXP_DEMOTE_TESTS === "1";
 }
 
 function getExpCorrectedImport(): boolean {
-  return process.env.CODETRAXIS_EXP_CORRECTED_IMPORT === "1";
+  return process.env.CODEINTUS_EXP_CORRECTED_IMPORT === "1";
 }
 
 import {
@@ -365,11 +365,11 @@ import {
 } from "../stages/referenceIndexStage";
 
 function getExpSymbolRefGraph(): boolean {
-  return process.env.CODETRAXIS_EXP_SYMBOL_REF_GRAPH === "1";
+  return process.env.CODEINTUS_EXP_SYMBOL_REF_GRAPH === "1";
 }
 
 function getExpPersistentRefs(): boolean {
-  return process.env.CODETRAXIS_EXP_PERSISTENT_REFS === "1";
+  return process.env.CODEINTUS_EXP_PERSISTENT_REFS === "1";
 }
 
 function isTestOrSnapshotPath(relPath: string): boolean {
@@ -383,11 +383,11 @@ function queryConcernsTests(query: string): boolean {
 }
 
 function getDiagSpecMode(): string {
-  return process.env.CODETRAXIS_DIAG_SPEC_MODE || "all";
+  return process.env.CODEINTUS_DIAG_SPEC_MODE || "all";
 }
 
 function getImportReserveSlots(): number {
-  const raw = Number(process.env.CODETRAXIS_IMPORT_RESERVE_SLOTS ?? "0");
+  const raw = Number(process.env.CODEINTUS_IMPORT_RESERVE_SLOTS ?? "0");
   return Number.isFinite(raw) ? Math.max(0, Math.min(4, Math.trunc(raw))) : 0;
 }
 
@@ -1525,7 +1525,7 @@ export class ProjectKnowledgeService {
       }
     }
 
-    const core = await import("../../../native/codetraxisCore");
+    const core = await import("../../../native/codeIntusCore");
     const { ResourceLimiter } = await import("../resourceLimiter");
     const { StageStateRepository } = await import("../stageStateRepository");
     const repo = new StageStateRepository(new ResourceLimiter());
@@ -1571,7 +1571,7 @@ export class ProjectKnowledgeService {
     const includeGraphExpansion = options.includeGraphExpansion ?? true;
     const maxGraphDepth = clamp(options.maxGraphDepth ?? 1, 0, 2);
 
-    const importExpansionBaseline = process.env.CODETRAXIS_IMPORT_EXPANSION_BASELINE === "1";
+    const importExpansionBaseline = process.env.CODEINTUS_IMPORT_EXPANSION_BASELINE === "1";
     const importReserveSlots = getImportReserveSlots();
     const diagSpecMode = getDiagSpecMode();
     const expFileWindow = getExpFileWindow();
@@ -2953,7 +2953,7 @@ export class ProjectKnowledgeService {
       unitTypes: options.unitTypes ?? null,
       taskPlan,
       counterName: counter.name,
-      importExpansionBaseline: process.env.CODETRAXIS_IMPORT_EXPANSION_BASELINE === "1",
+      importExpansionBaseline: process.env.CODEINTUS_IMPORT_EXPANSION_BASELINE === "1",
       importReserveSlots: getImportReserveSlots(),
       diagSpecMode: getDiagSpecMode(),
       expFileWindow: getExpFileWindow(),
@@ -3878,7 +3878,7 @@ export class ProjectKnowledgeService {
         }
       );
     const importReserveSlots =
-      process.env.CODETRAXIS_IMPORT_EXPANSION_BASELINE === "1" ? getImportReserveSlots() : 0;
+      process.env.CODEINTUS_IMPORT_EXPANSION_BASELINE === "1" ? getImportReserveSlots() : 0;
     let preBudgetRelevantFiles = toRelevantUnits(nonSensitiveCandidates, MAX_RELEVANT_FILES);
     if (importReserveSlots > 0) {
       const baseCands = nonSensitiveCandidates.filter(

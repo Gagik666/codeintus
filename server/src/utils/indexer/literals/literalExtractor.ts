@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { SourceLiteralInput, StoredSymbolRecord } from "../../../native/codetraxisCore";
+import type { SourceLiteralInput, StoredSymbolRecord } from "../../../native/codeIntusCore";
 import type { NormalizedAstDocument, NormalizedAstNode } from "../parsers/parserTypes";
 
 export const LITERAL_EXTRACTOR_VERSION = 1;

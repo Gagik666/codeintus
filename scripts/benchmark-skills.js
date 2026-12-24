@@ -14,7 +14,7 @@ const { DatabaseSync } = require("node:sqlite");
 
 const execFileAsync = promisify(execFile);
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   ProjectLifecycleController,
   KNOWLEDGE_INDEX_STAGE_ID,
@@ -36,7 +36,7 @@ function nowMs() {
 }
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-bench-p8r-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-bench-p8r-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -173,8 +173,8 @@ async function run200FileSkillBenchmark() {
     );
     await waitForIndexed(lifecycle, projectRoot, 60000, pStatus.currentRevision + 1);
 
-    const queryScript = path.join(installAllM.result[0].targetDir, "scripts", "codetraxis.mjs");
-    const env = { ...process.env, CODETRAXIS_RUNTIME_DIR: runtimeDir };
+    const queryScript = path.join(installAllM.result[0].targetDir, "scripts", "codeintus.mjs");
+    const env = { ...process.env, CODEINTUS_RUNTIME_DIR: runtimeDir };
     const headers = { Authorization: `Bearer ${securityConfig.token}`, "Content-Type": "application/json" };
     const baseUrl = `http://127.0.0.1:${port}${LOCAL_API_PREFIX}`;
 
@@ -511,8 +511,8 @@ async function run25kScaleSkillBenchmark() {
     projectId: seeded.projectId,
     runtimeDir,
   });
-  const queryScript = path.join(installed.outputDir, "scripts", "codetraxis.mjs");
-  const env = { ...process.env, CODETRAXIS_RUNTIME_DIR: runtimeDir };
+  const queryScript = path.join(installed.outputDir, "scripts", "codeintus.mjs");
+  const env = { ...process.env, CODEINTUS_RUNTIME_DIR: runtimeDir };
 
   try {
     const baseUrl = `http://127.0.0.1:${port}${LOCAL_API_PREFIX}`;
@@ -750,8 +750,8 @@ async function runTaskQualityBenchmark() {
     runtimeDir,
   });
   await waitForIndexed(lifecycle, projectRoot, 60000, pStatus.currentRevision + 1);
-  const queryScript = path.join(installed.targetDir, "scripts", "codetraxis.mjs");
-  const env = { ...process.env, CODETRAXIS_RUNTIME_DIR: runtimeDir };
+  const queryScript = path.join(installed.targetDir, "scripts", "codeintus.mjs");
+  const env = { ...process.env, CODEINTUS_RUNTIME_DIR: runtimeDir };
 
   try {
     const tasks = [
@@ -840,7 +840,7 @@ async function runTaskQualityBenchmark() {
 }
 
 async function main() {
-  console.log("=== Phase 8R CodeTraxis Agent Skills & Local API Benchmark ===");
+  console.log("=== Phase 8R CodeIntus Agent Skills & Local API Benchmark ===");
   const b200 = await run200FileSkillBenchmark();
   console.log("LIVE_200_FILES:", JSON.stringify(b200));
   try {

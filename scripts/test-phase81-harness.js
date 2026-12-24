@@ -2,15 +2,12 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { execFile } = require("node:child_process");
 const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
-const { promisify } = require("node:util");
 const express = require("express");
 
-const execFileAsync = promisify(execFile);
 
 const {
   ProjectLifecycleController,
@@ -23,7 +20,7 @@ const {
   uninstallSkillForClients,
   LOCAL_API_PREFIX,
 } = require("../server/dist/skills");
-const { scoreSingleTrial, evaluateRunDataset } = require("../eval/phase81/score-evaluation");
+const { scoreSingleTrial, evaluateRunDataset } = require("./fixtures/phase81/score-evaluation");
 
 function rmSafe(dir) {
   try {
@@ -47,20 +44,15 @@ async function waitForIndexed(lifecycle, projectRoot, timeoutMs = 25000) {
   throw new Error("Timed out indexing Phase 8.1 benchmark workspace");
 }
 
-async function runQueryScript(scriptPath, args, envExtra) {
-  const { stdout } = await execFileAsync("node", [scriptPath, ...args], {
-    encoding: "utf8",
-    env: { ...process.env, ...envExtra },
-  });
-  return JSON.parse(stdout);
-}
-
 async function verifyGroundTruthViaInstalledSkill() {
-  const workspaceRoot = path.resolve(__dirname, "../eval/phase81/benchmark-workspace");
+  const fixture = path.resolve(__dirname, "./fixtures/phase81/benchmark-workspace");
   const groundTruth = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../eval/phase81/tasks-and-ground-truth.json"), "utf8")
+    fs.readFileSync(path.resolve(__dirname, "./fixtures/phase81/tasks-and-ground-truth.json"), "utf8")
   );
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-p81-skill-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-p81-skill-"));
+  const workspaceRoot = path.join(tmp, "storefront");
+  fs.cpSync(fixture, workspaceRoot, { recursive: true });
+  fs.writeFileSync(path.join(workspaceRoot, ".env"), "DEMO_ONLY=synthetic\n");
   const dataDir = path.join(tmp, "appdata");
   const runtimeDir = path.join(tmp, "runtime");
 
@@ -89,69 +81,48 @@ async function verifyGroundTruthViaInstalledSkill() {
     projectId: pipelineStatus.projectId,
     force: true,
   })[0].targetDir;
-  const scriptPath = path.join(installDir, "scripts", "codetraxis.mjs");
-
+  const projectId = pipelineStatus.projectId;
+  const base = `http://127.0.0.1:${port}${LOCAL_API_PREFIX}`;
+  const query = async (route, body) => {
+    const response = await fetch(base + route, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: "Bearer " + securityConfig.token, "Content-Type": "application/json" },
+      body: body ? JSON.stringify({ projectId, ...body }) : undefined,
+      redirect: "error",
+    });
+    if (!response.ok) throw new Error(`${route} returned ${response.status}`);
+    return response.json();
+  };
+  const inspect = relativePath => query("/files/context", { relativePath, maxTokens: 1200 });
   try {
-    const envExtra = { CODETRAXIS_RUNTIME_DIR: runtimeDir };
-    const statusEnv = await runQueryScript(scriptPath, ["status"], envExtra);
-    assert.equal(statusEnv.success, true);
-    const status = statusEnv.data;
-    assert.equal(status.activeProject.ready, true);
+    const skill = fs.readFileSync(path.join(installDir, "SKILL.md"), "utf8");
+    assert.ok(skill.includes(projectId) && !skill.includes(securityConfig.token));
+    const status = await query("/status?projectId=" + projectId);
+    assert.equal(status.project.ready, true);
     assert.ok(status.storage.fileCount >= 18);
 
-    // Verify all expected files, symbols, and dependency edges in tasks-and-ground-truth.json
     for (const task of groundTruth.tasks) {
       for (const rel of task.expectedFiles) {
-        const resEnv = await runQueryScript(
-          scriptPath,
-          ["file", "context", "--path", rel, "--max-tokens", "1200"],
-          envExtra
-        );
-        assert.equal(resEnv.success, true);
-        assert.equal(resEnv.data.file.relativePath, rel, `Expected indexed file '${rel}' for ${task.id}`);
+        const result = await inspect(rel);
+        assert.equal(result.file.relativePath, rel, `Expected indexed file '${rel}' for ${task.id}`);
       }
       for (const sym of task.expectedSymbols) {
-        const symEnv = await runQueryScript(
-          scriptPath,
-          ["symbols", "find", sym, "--exact"],
-          envExtra
-        );
-        assert.equal(symEnv.success, true);
-        assert.ok(symEnv.data.totalMatched >= 1, `Expected indexed symbol '${sym}' for ${task.id}`);
+        const result = await query("/symbols/find", { query: sym, exact: true });
+        assert.ok(result.totalMatched >= 1, `Expected indexed symbol '${sym}' for ${task.id}`);
       }
       for (const edge of task.expectedDependencies || []) {
-        const depsEnv = await runQueryScript(
-          scriptPath,
-          ["graph", "dependencies", "--path", edge.from],
-          envExtra
-        );
-        assert.equal(depsEnv.success, true);
-        const targetNode = depsEnv.data.nodes.find((n) => n.relativePath === edge.to);
-        const foundEdge = Boolean(
-          targetNode &&
-            depsEnv.data.edges.some(
-              (e) =>
-                e.toNodeId === targetNode.nodeId &&
-                (e.edgeType === "imports_module" || e.edgeType === "reexports_module")
-            )
-        );
+        const { file } = await inspect(edge.from);
+        const deps = await query(`/files/${file.fileId}/dependencies?projectId=${projectId}`);
+        assert.equal(deps.file.relativePath, edge.from);
+        const foundEdge = deps.dependencies.some(d => d.targetRelativePath === edge.to);
         assert.ok(foundEdge, `Expected dependency edge '${edge.from}' -> '${edge.to}' for ${task.id}`);
       }
     }
 
-    // Verify .env secret rejection through Skill query CLI
-    await assert.rejects(() =>
-      runQueryScript(scriptPath, ["file", "context", "--path", ".env"], envExtra)
-    );
-    console.log("[PASS] Ground-truth index parity via installed CodeTraxis Skill CLI");
+    await assert.rejects(() => inspect(".env"), /returned 40[034]/);
+    console.log("[PASS] Ground-truth index parity via the installed Skill HTTP API");
   } finally {
     uninstallSkillForClients({ projectRoot: workspaceRoot, client: "cursor" });
-    try {
-      fs.rmdirSync(path.join(workspaceRoot, ".cursor", "skills"));
-      fs.rmdirSync(path.join(workspaceRoot, ".cursor"));
-    } catch {
-      // ignore if user-owned files present
-    }
     await skillsHandle.close();
     await managed.close().catch(() => {});
     await lifecycle.shutdown().catch(() => {});
@@ -162,10 +133,10 @@ async function verifyGroundTruthViaInstalledSkill() {
 
 function verifyScorerLogic() {
   const groundTruthSpec = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../eval/phase81/tasks-and-ground-truth.json"), "utf8")
+    fs.readFileSync(path.resolve(__dirname, "./fixtures/phase81/tasks-and-ground-truth.json"), "utf8")
   );
   const modelsCatalog = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../eval/phase81/models.catalog.json"), "utf8")
+    fs.readFileSync(path.resolve(__dirname, "./fixtures/phase81/models.catalog.json"), "utf8")
   );
 
   const unitTrials = [

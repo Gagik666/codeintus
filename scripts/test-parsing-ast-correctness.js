@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const {
   AST_FORMAT_ID,
   AST_NORMALIZATION_VERSION,
@@ -31,7 +31,7 @@ const {
 } = require("../server/dist/utils/indexer/symbols/symbolExtractor");
 
 function tempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-ast-fix-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-ast-fix-${label}-`));
 }
 
 function remove(dir) {

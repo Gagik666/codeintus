@@ -8,7 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { DatabaseSync } = require("node:sqlite");
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 const CALLER_COUNT = 100;
 const TARGET_COUNT = 200;
@@ -118,7 +118,7 @@ async function sample(operation, count = WARM_SAMPLES) {
 }
 
 async function main() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase6-symbol-graph-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase6-symbol-graph-"));
   const projectRoot = path.join(tmp, "project");
   const dataDir = path.join(tmp, "data");
   fs.mkdirSync(projectRoot, { recursive: true });

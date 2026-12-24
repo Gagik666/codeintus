@@ -59,7 +59,7 @@ const LOW_VALUE_MEMBER_KINDS = new Set([
 ]);
 
 export function queryExplicitlyMentionsGeneratedIntegration(query: string): boolean {
-  return /\b(codetraxis|codetraxisagent|generated|__generated__|codegen|auto[- ]?generated|dist\/)\b/i.test(
+  return /\b(codeintus|codeintusagent|generated|__generated__|codegen|auto[- ]?generated|dist\/)\b/i.test(
     query
   );
 }
@@ -109,8 +109,8 @@ export function classifyArtifactCategory(relativePath: string | null | undefined
   const lower = rel.toLowerCase();
 
   if (
-    lower.startsWith("codetraxisagent/") ||
-    lower.includes("/codetraxisagent/") ||
+    lower.startsWith("codeintusagent/") ||
+    lower.includes("/codeintusagent/") ||
     lower.startsWith("generated/") ||
     lower.includes("/generated/") ||
     lower.includes("/__generated__/") ||

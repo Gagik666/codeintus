@@ -1,3 +1,4 @@
+import {focusedResultBytes} from "../utils/indexer/knowledge/evidenceContinuation";
 import {focusedByteLimit} from "./evidencePages";
 import { createHash } from "node:crypto";
 import {recordDiagnostic} from "../mcp/diagnostics";
@@ -30,7 +31,7 @@ import {
 
 const shellTokens = 2200;
 function shellRequest(req: Request) {
-  return req.get("X-CodeTraxis-Transport") === "shell";
+  return req.get("X-CodeIntus-Transport") === "shell";
 }
 function transportBudget(req: Request, requested?: number) {
   return shellRequest(req) ? Math.min(requested ?? shellTokens, shellTokens) : requested;
@@ -60,7 +61,7 @@ const localPostSchemas = new Map<string, z.ZodTypeAny>([
 function localGetParameters(path: string): readonly string[] | undefined {
   if (path === "/status") return ["projectId"];
   if (/^\/symbols\/(?:sym(?::|%3[Aa]))?[A-Za-z0-9_-]{1,128}\/references$/.test(path)) return ["projectId", "limit", "includeSource"];
-  if (/^\/symbols\/(?:sym(?::|%3[Aa]))?[A-Za-z0-9_-]{1,128}$/.test(path)) return ["projectId", "maxTokens", "maxExcerpts"];
+  if (/^\/symbols\/(?:sym(?::|%3[Aa]))?[A-Za-z0-9_-]{1,128}$/.test(path)) return ["projectId", "maxTokens", "maxExcerpts", "view", "maxBytes"];
   if (/^\/files\/[1-9][0-9]{0,15}\/(dependencies|dependents)$/.test(path)) {
     if (!Number.isSafeInteger(Number(path.split("/")[2]))) return undefined;
     return ["projectId", "includeTypeOnly", "includeUnresolved", "limit"];
@@ -215,7 +216,7 @@ export function createSkillsHttpRouter(options: {
           const allowed = localGetParameters(req.path)!;
           for (const [key, value] of Object.entries(req.query)) {
             if (!allowed.includes(key) || typeof value !== "string" ||
-                (key !== "projectId" && !(/^(?:includeTypeOnly|includeUnresolved|includeSource)$/.test(key)
+                (key !== "projectId" && !(key === "view" ? value === "implementation" : /^(?:includeTypeOnly|includeUnresolved|includeSource)$/.test(key)
                   ? /^(?:true|false|0|1)$/.test(value) : /^[1-9][0-9]{0,5}$/.test(value)))) {
               throw new LocalApiError("INVALID_INPUT", "Invalid navigation query parameter.");
             }
@@ -234,8 +235,8 @@ export function createSkillsHttpRouter(options: {
           res.once("finish", () => {
             if (options.localNavigation?.traceFile(projectId) !== traceFile) return;
             recordDiagnostic(traceFile, {
-            transport: ["mcp","mcp-probe"].includes(req.get("X-CodeTraxis-Transport") ?? "")
-              ? req.get("X-CodeTraxis-Transport") : "rest",
+            transport: ["mcp","mcp-probe"].includes(req.get("X-CodeIntus-Transport") ?? "")
+              ? req.get("X-CodeIntus-Transport") : "rest",
             endpoint:req.route?.path, status:res.statusCode, durationMs:Math.round(performance.now()-started),
             requestBytes:Number(req.get("content-length") ?? 0), responseBytes:Number(res.get("content-length") ?? 0),
             ...res.locals.evidenceTrace,
@@ -260,7 +261,7 @@ export function createSkillsHttpRouter(options: {
       res.status(429).json({
         error: {
           code: "BUDGET_EXCEEDED",
-          message: "Rate limit exceeded for CodeTraxis local skills API.",
+          message: "Rate limit exceeded for CodeIntus local skills API.",
           retryable: true,
         },
       });
@@ -315,11 +316,11 @@ export function createSkillsHttpRouter(options: {
             revision:(result.project as {revision?:number})?.revision,
             evidenceCounts:groups};
         }
-        if (localProject && req.get("X-CodeTraxis-Transport") === "mcp") options.localNavigation?.observeBridge(localProject);
+        if (localProject && req.get("X-CodeIntus-Transport") === "mcp") options.localNavigation?.observeBridge(localProject);
         const limit = (rawPayload as { [focusedByteLimit]?:number })[focusedByteLimit];
         if (limit !== undefined) {
           const json = JSON.stringify(bounded);
-          if (Buffer.byteLength(json) > limit) throw new LocalApiError("BUDGET_EXCEEDED", "Focused response exceeds delivery budget.");
+          if (focusedResultBytes(bounded) > limit) throw new LocalApiError("BUDGET_EXCEEDED", "Focused response exceeds delivery budget.");
           res.type("application/json").send(json);
         } else if (shellRequest(req) && projectEnvelope) {
           const json = JSON.stringify(bounded);
@@ -438,8 +439,12 @@ export function createSkillsHttpRouter(options: {
       const projectId = getOptionalQueryString(req, "projectId");
       const maxTokens = getOptionalQueryPositiveInt(req, "maxTokens", 16_000);
       const maxExcerpts = getOptionalQueryPositiveInt(req, "maxExcerpts", 16);
-      return queryService.getSymbolContext(
-        { projectId, symbolId, maxTokens: transportBudget(req, maxTokens), maxExcerpts },
+      const view = getOptionalQueryString(req,"view");
+      const maxBytes = getOptionalQueryPositiveInt(req,"maxBytes",64000);
+      if ((view !== undefined && view !== "implementation") || (maxBytes !== undefined && (view !== "implementation" || maxBytes < 1600)))
+        throw new LocalApiError("INVALID_INPUT","Use view=implementation with maxBytes between 1600 and 64000.");
+      return contextSurface(req).getSymbolContext(
+        { projectId, symbolId, view, maxBytes, maxTokens: transportBudget(req, maxTokens), maxExcerpts },
         signal
       );
     })
@@ -633,7 +638,7 @@ export function createSkillsHttpRouter(options: {
     res.status(404).json({
       error: {
         code: "INVALID_INPUT",
-        message: "Unknown CodeTraxis local skills API endpoint.",
+        message: "Unknown CodeIntus local skills API endpoint.",
         retryable: false,
       },
     });

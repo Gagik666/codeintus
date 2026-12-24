@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 const { ProjectLifecycleController } = require("../server/dist/utils/indexer");
 const {
   REFERENCE_INDEX_STAGE_ID,
@@ -14,7 +14,7 @@ const {
 } = require("../server/dist/utils/indexer/stages/referenceIndexStage");
 
 function makeTmp(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-v102-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-v102-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -445,13 +445,13 @@ async function run() {
     // 18. Phase 5 Equivalence: In-Memory vs Persistent Graph Evidence in ContextBuilder
     process.stdout.write("18. Phase 5 ContextBuilder in-memory vs persistent equivalence... ");
     const ks = lifecycle.getKnowledgeService(projA);
-    process.env.CODETRAXIS_EXP_TWO_LAYER_GRAPH = "1";
-    process.env.CODETRAXIS_EXP_PERSISTENT_REFS = "0";
+    process.env.CODEINTUS_EXP_TWO_LAYER_GRAPH = "1";
+    process.env.CODEINTUS_EXP_PERSISTENT_REFS = "0";
     const packMem = await ks.buildProjectContext("submitOrder ActionButton", { maxTokens: 4000 });
-    process.env.CODETRAXIS_EXP_PERSISTENT_REFS = "1";
+    process.env.CODEINTUS_EXP_PERSISTENT_REFS = "1";
     const packPersist = await ks.buildProjectContext("submitOrder ActionButton", { maxTokens: 4000 });
-    delete process.env.CODETRAXIS_EXP_TWO_LAYER_GRAPH;
-    delete process.env.CODETRAXIS_EXP_PERSISTENT_REFS;
+    delete process.env.CODEINTUS_EXP_TWO_LAYER_GRAPH;
+    delete process.env.CODEINTUS_EXP_PERSISTENT_REFS;
 
     assert.deepEqual(
       packMem.relevantFiles.map((f) => f.filePath),
@@ -483,8 +483,8 @@ async function run() {
 
     console.log("\nALL 18 v10.2 LIFECYCLE & EQUIVALENCE TESTS PASSED!");
   } finally {
-    delete process.env.CODETRAXIS_EXP_TWO_LAYER_GRAPH;
-    delete process.env.CODETRAXIS_EXP_PERSISTENT_REFS;
+    delete process.env.CODEINTUS_EXP_TWO_LAYER_GRAPH;
+    delete process.env.CODEINTUS_EXP_PERSISTENT_REFS;
     await lifecycle.shutdown().catch(() => {});
     rmSafe(tmp);
   }

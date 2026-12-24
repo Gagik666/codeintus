@@ -1,7 +1,6 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-import { COLORS } from "../../../constants/colors/colors";
 import { useAppSelector } from "../../../hooks/redux/useRedux";
 import { selectAppTree } from "../../../redux/treeSlice/TreeSlice";
 import { selectFile } from "../../../redux/fileSlice/FileSlice";
@@ -45,8 +44,8 @@ export const LeftContentTree = () => {
   const containerStyle = useMemo(
     () => ({
       width: `${width}px`,
-      backgroundColor: COLORS.boxBackgroundDark,
-      borderRightColor: COLORS.borderColor,
+      backgroundColor: "#141e2c",
+      borderRightColor: "#293648",
     }),
     [width]
   );
@@ -54,7 +53,7 @@ export const LeftContentTree = () => {
   return (
     <div className={styles.container} style={containerStyle}>
       {items.length === 0 ? (
-        <div className={styles.empty}>Нет файлов</div>
+        <div className={styles.empty}>No files</div>
       ) : (
         items.map((node) => (
           <TreeItem

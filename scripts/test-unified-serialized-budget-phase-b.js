@@ -3,7 +3,7 @@
 "use strict";
 
 /**
- * CodeTraxis — Phase B: Unified Serialized Evidence Budget Regression Suite
+ * CodeIntus — Phase B: Unified Serialized Evidence Budget Regression Suite
  *
  * Verifies:
  * 1. Five historical 2000-token benchmark tasks at 1500, 2000, and 4000 tokens
@@ -24,8 +24,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const serverDist = process.env.CODETRAXIS_SERVER_DIST
-  ? path.resolve(process.env.CODETRAXIS_SERVER_DIST)
+const serverDist = process.env.CODEINTUS_SERVER_DIST
+  ? path.resolve(process.env.CODEINTUS_SERVER_DIST)
   : path.resolve(__dirname, "../server/dist");
 
 const { ProjectLifecycleController } = require(path.join(serverDist, "utils/indexer/projectLifecycle"));
@@ -36,7 +36,7 @@ const {
   ContextBudgetTooSmallError,
 } = require(path.join(serverDist, "utils/indexer/knowledge/budgetedEvidenceSelector"));
 const { fitNavigationPage } = require(path.join(serverDist, "skills/navigationBudget"));
-const core = require(path.join(serverDist, "native/codetraxisCore"));
+const core = require(path.join(serverDist, "native/codeIntusCore"));
 
 const counter = new ApproxCharTokenCounter();
 
@@ -75,14 +75,14 @@ function evidenceIdentityKey(kind, item) {
 }
 
 async function testBenchmarkTasksAcrossBudgets() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phaseb-bench-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phaseb-bench-"));
   const ws = path.join(tmp, "project");
   const dataDir = path.join(tmp, "data");
-  copyDir(path.resolve(__dirname, "../eval/phase81/benchmark-workspace"), ws);
+  copyDir(path.resolve(__dirname, "./fixtures/phase81/benchmark-workspace"), ws);
   fs.mkdirSync(dataDir, { recursive: true });
 
   const spec = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../eval/phase81/tasks-and-ground-truth.json"), "utf8")
+    fs.readFileSync(path.resolve(__dirname, "./fixtures/phase81/tasks-and-ground-truth.json"), "utf8")
   );
   const controller = new ProjectLifecycleController({ dataDir, watch: false });
 
@@ -471,7 +471,7 @@ function testOversizedMetadataUnicodeAndOverlappingRanges() {
 }
 
 async function testContinuationProgressDeduplicationAndInvalidation() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phaseb-cont-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phaseb-cont-"));
   const project = path.join(tmp, "app");
   const dataDir = path.join(tmp, "index");
   fs.mkdirSync(path.join(project, "src"), { recursive: true });

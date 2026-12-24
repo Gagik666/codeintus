@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Server } from "node:http";
-import { isCoreAvailable } from "../../native/codetraxisCore";
+import { isCoreAvailable } from "../../native/codeIntusCore";
 import { snapshotManager } from "../tree/snapshotManager";
 import type { ProjectTreeSnapshot } from "../tree/projectTreeSnapshot";
 import {

@@ -6,10 +6,10 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const core = require("../server/dist/native/codetraxisCore");
+const core = require("../server/dist/native/codeIntusCore");
 
 function makeTmp(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-v101-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-v101-${label}-`));
 }
 
 function rmSafe(dir) {

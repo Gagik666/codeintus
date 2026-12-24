@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Watcher Benchmark Suite:
+ * CodeIntus — Watcher Benchmark Suite:
  * Measures event delivery latency, throughput, deduplication / coalescing efficiency,
  * WebSocket message reduction, terminal log entries, and memory footprint.
  */
@@ -14,7 +14,7 @@ const WebSocket = require("ws");
 const chokidar = require("chokidar");
 
 const rootDir = path.resolve(__dirname, "..");
-const core = require(path.join(rootDir, "server/dist/native/codetraxisCore.js"));
+const core = require(path.join(rootDir, "server/dist/native/codeIntusCore.js"));
 const watcherService = require(path.join(rootDir, "server/dist/utils/watcher/watcherService.js"));
 const { installAgent, removeAgent } = require(path.join(rootDir, "server/dist/utils/agent/agentInstaller.js"));
 
@@ -30,7 +30,7 @@ const c = {
   magenta: "\x1b[35m",
 };
 
-function createTempDir(prefix = "codetraxis-bench") {
+function createTempDir(prefix = "codeintus-bench") {
   const dir = path.join(os.tmpdir(), `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
@@ -207,7 +207,7 @@ async function benchmarkBurstDeduplication() {
 }
 
 async function benchmarkAgentInstallation() {
-  console.log(`\n${c.bold}${c.cyan}3. Realistic CodeTraxis Agent Installation Simulation${c.reset}`);
+  console.log(`\n${c.bold}${c.cyan}3. Realistic CodeIntus Agent Installation Simulation${c.reset}`);
   console.log(`${c.dim}Simulating full Agent injection into mock Vite React project...${c.reset}`);
 
   const testDir = createTempDir("bench-agent-install");
@@ -330,7 +330,7 @@ async function benchmarkMemory() {
 
 async function main() {
   console.log(`\n${c.bold}================================================================${c.reset}`);
-  console.log(`${c.bold}${c.magenta}   CodeTraxis — Watcher Deduplication & Performance Benchmark${c.reset}`);
+  console.log(`${c.bold}${c.magenta}   CodeIntus — Watcher Deduplication & Performance Benchmark${c.reset}`);
   console.log(`${c.bold}================================================================${c.reset}`);
 
   await benchmarkLatency();

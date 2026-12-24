@@ -20,7 +20,7 @@ const require = createRequire(import.meta.url);
 const WebSocket = require("ws");
 const { setupDebugHub } = require("../server/dist/utils/agent/debugHub.js");
 
-const DIST_DIR = path.resolve(process.cwd(), "codetraxisAgent-dist");
+const DIST_DIR = path.resolve(process.cwd(), "codeIntusAgent-dist");
 
 function prepareAgentTempDir() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ct-p42-agent-"));
@@ -127,6 +127,15 @@ try {
 
   console.log("\n=== 1. Agent Batching Tests ===");
 
+  await test("Disposing an offline server releases buffered console messages", () => {
+    const bridge = shared.createTreeViewerBridge("3333", "offline", undefined, "server");
+    bridge.send({ id: "early", type: "console", level: "debug", args: ["early"] });
+    assert.equal(bridge.getQueueStats().queuedEvents, 1);
+    bridge.dispose();
+    assert.equal(bridge.getQueueStats().queuedEvents, 0);
+    assert.equal(bridge.getQueueStats().queuedBytes, 0);
+  });
+
   await test("Agent starts in legacy mode until server advertises event_batch_v1", async () => {
     const bridge = shared.createTreeViewerBridge("3333", "p1", { batch: { flushIntervalMs: 10, maxEvents: 50, maxBytes: 262144 } });
     const ws = MockWS.instances[MockWS.instances.length - 1];
@@ -168,7 +177,7 @@ try {
 
   await test("Agent flushes on maxEvents, maxBytes, single large event, and never sends empty batch", () => {
     const bridge = shared.createTreeViewerBridge("3333", "p2", {
-      batch: { flushIntervalMs: 5000, maxEvents: 3, maxBytes: 500 },
+      batch: { flushIntervalMs: 5000, maxEvents: 3, maxBytes: 600 },
     });
     const ws = MockWS.instances[MockWS.instances.length - 1];
     ws.readyState = 1;
@@ -187,7 +196,7 @@ try {
     assert.equal(ws.sent.length, 1);
     assert.equal(JSON.parse(ws.sent[0]).events.length, 3);
 
-    // Byte limit trigger (2 x 200B > 500B with overhead)
+    // Byte limit trigger (2 x 200B > 600B with runtime metadata and overhead)
     bridge.send({ id: "4", type: "console", args: ["x".repeat(200)] });
     bridge.send({ id: "5", type: "console", args: ["y".repeat(200)] });
     assert.equal(ws.sent.length, 2);
@@ -261,6 +270,37 @@ try {
       ws.on("open", () => resolve(ws));
       ws.on("error", reject);
     });
+
+  await test("Early server console is bounded, isolated and delivered only once", async () => {
+    const base = `ws://127.0.0.1:${port}`;
+    const agent = await connectRealWs(base + "/agent?projectId=early");
+    const drain = socket => new Promise(resolve => {
+      socket.once("pong", resolve);
+      socket.ping();
+    });
+    async function replay(project) {
+      const ids = [];
+      const viewer = new WebSocket(base + "/debug?projectId=" + project);
+      viewer.on("message", data => ids.push(JSON.parse(data.toString()).id));
+      await new Promise((resolve, reject) => viewer.once("open", resolve).once("error", reject));
+      await drain(viewer);
+      viewer.close();
+      return ids;
+    }
+    try {
+      for (let i = 0; i < 105; i++) {
+        agent.send(JSON.stringify({
+          id: String(i), type: "console", runtime: "server", level: "debug", args: [i], timestamp: i,
+        }));
+      }
+      await drain(agent);
+      assert.deepEqual(await replay("other"), []);
+      assert.deepEqual(await replay("early"), Array.from({length: 100}, (_, i) => String(i + 5)));
+      assert.deepEqual(await replay("early"), []);
+    } finally {
+      agent.close();
+    }
+  });
 
   await test("Server routes batch to batch-capable viewer, unwraps to legacy viewer, and isolates projects", async () => {
     const batchViewerMsgs = [];

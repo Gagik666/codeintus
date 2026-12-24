@@ -12,7 +12,7 @@ import {
   getEntryMetadata as getCoreEntryMetadata,
   scanSubtree as scanCoreSubtree,
   type ScanNode,
-} from "../../native/codetraxisCore";
+} from "../../native/codeIntusCore";
 import { buildTreeAsync, convertScanNodesToTreeNodes } from "../file/buildTree";
 import { loadGitignore } from "../file/gitignoreLoader";
 import {

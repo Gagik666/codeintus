@@ -3,7 +3,7 @@
 "use strict";
 
 /**
- * CodeTraxis — Phase E.2: Evidence Obligations, Query Sufficiency & E.1 Semantic Integrity Suite
+ * CodeIntus — Phase E.2: Evidence Obligations, Query Sufficiency & E.1 Semantic Integrity Suite
  *
  * Covers:
  * 1. Symbol location (exact identity + verified source proof -> task-relative sufficient).
@@ -25,8 +25,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const serverDist = process.env.CODETRAXIS_SERVER_DIST
-  ? path.resolve(process.env.CODETRAXIS_SERVER_DIST)
+const serverDist = process.env.CODEINTUS_SERVER_DIST
+  ? path.resolve(process.env.CODEINTUS_SERVER_DIST)
   : path.resolve(__dirname, "../server/dist");
 
 const { ProjectLifecycleController } = require(path.join(serverDist, "utils/indexer/projectLifecycle"));
@@ -58,7 +58,7 @@ const {
   serverDist,
   "utils/indexer/stages/referenceIndexStage"
 ));
-const core = require(path.join(serverDist, "native/codetraxisCore"));
+const core = require(path.join(serverDist, "native/codeIntusCore"));
 
 function makeUnit(id, title, rel, fileId, extra = {}) {
   return {
@@ -457,7 +457,7 @@ function testUnitContracts() {
 }
 
 async function testEndToEndQueriesAndContinuationAndSemanticIntegrity() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codetraxis-phase-e2-e2e-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeintus-phase-e2-e2e-"));
   const project = path.join(tmp, "workspace");
   const dataDir = path.join(tmp, "db");
   fs.mkdirSync(path.join(project, "src"), { recursive: true });

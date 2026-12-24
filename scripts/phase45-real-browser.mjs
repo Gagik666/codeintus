@@ -139,7 +139,7 @@ try {
   fs.mkdirSync(path.join(tmpProj, "src"), { recursive: true });
   fs.writeFileSync(path.join(tmpProj, "package.json"), JSON.stringify({ name: "p45-target", version: "1.0.0" }));
   fs.writeFileSync(path.join(tmpProj, "src/App.tsx"), `export function App() { return null; }\n`);
-  fs.writeFileSync(path.join(tmpProj, "src/main.tsx"), `import "./codetraxisAgent";\nexport const ok = true;\n`);
+  fs.writeFileSync(path.join(tmpProj, "src/main.tsx"), `import "./codeIntusAgent";\nexport const ok = true;\n`);
 
   const serverPort = await getFreePort();
   const cdpPort = await getFreePort();

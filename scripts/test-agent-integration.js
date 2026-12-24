@@ -10,7 +10,7 @@ const express = require("express");
 
 
 function makeTempDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-integration-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-integration-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -95,9 +95,9 @@ async function testAgentIntegrationsApiAndUiFlow() {
       installSkillsBody.installed.every((r) => r.verification && r.verification.discoverable === true),
       true
     );
-    assert.ok(fs.existsSync(path.join(projectRoot, ".agents/skills/codetraxis/SKILL.md")));
-    assert.ok(fs.existsSync(path.join(projectRoot, ".claude/skills/codetraxis/SKILL.md")));
-    assert.ok(fs.existsSync(path.join(projectRoot, ".agents/skills/codetraxis/references/rest-api.md")));
+    assert.ok(fs.existsSync(path.join(projectRoot, ".agents/skills/codeintus/SKILL.md")));
+    assert.ok(fs.existsSync(path.join(projectRoot, ".claude/skills/codeintus/SKILL.md")));
+    assert.ok(fs.existsSync(path.join(projectRoot, ".agents/skills/codeintus/references/rest-api.md")));
 
     // 3. Re-install idempotency without duplicating or harming sibling custom skills
     const reinstallRes = await fetch(`${baseUrl}/skills/install`, {
@@ -125,11 +125,11 @@ async function testAgentIntegrationsApiAndUiFlow() {
 
     const rtUninstallRes = await fetch(`${baseUrl}/uninstall`, { method: "DELETE" });
     assert.equal(rtUninstallRes.status, 200);
-    assert.equal(fs.existsSync(path.join(projectRoot, "src/codetraxisAgent")), false);
-    assert.ok(fs.existsSync(path.join(projectRoot, ".claude/skills/codetraxis/SKILL.md")));
+    assert.equal(fs.existsSync(path.join(projectRoot, "src/codeIntusAgent")), false);
+    assert.ok(fs.existsSync(path.join(projectRoot, ".claude/skills/codeintus/SKILL.md")));
 
     // 5. Modify Claude SKILL.md -> HTTP DELETE must return requiresConfirmation, then preserveModified succeeds
-    fs.appendFileSync(path.join(projectRoot, ".claude/skills/codetraxis/SKILL.md"), "\n# Team tweak\n");
+    fs.appendFileSync(path.join(projectRoot, ".claude/skills/codeintus/SKILL.md"), "\n# Team tweak\n");
     const conflictDelRes = await fetch(`${baseUrl}/skills/uninstall`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -146,10 +146,10 @@ async function testAgentIntegrationsApiAndUiFlow() {
       body: JSON.stringify({ clients: ["claude"], preserveModified: true }),
     });
     assert.equal(preserveDelRes.status, 200);
-    assert.ok(fs.existsSync(path.join(projectRoot, ".claude/skills/codetraxis/SKILL.md")));
-    assert.equal(fs.existsSync(path.join(projectRoot, ".claude/skills/codetraxis/references/rest-api.md")), false);
+    assert.ok(fs.existsSync(path.join(projectRoot, ".claude/skills/codeintus/SKILL.md")));
+    assert.equal(fs.existsSync(path.join(projectRoot, ".claude/skills/codeintus/references/rest-api.md")), false);
 
-    // 6. Shared ownership over HTTP API (codex + antigravity sharing .agents/skills/codetraxis)
+    // 6. Shared ownership over HTTP API (codex + antigravity sharing .agents/skills/codeintus)
     const addAntigravityRes = await fetch(`${baseUrl}/skills/install`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -157,7 +157,7 @@ async function testAgentIntegrationsApiAndUiFlow() {
     });
     assert.equal(addAntigravityRes.status, 200);
     // Remove ONLY codex -> files MUST remain intact for antigravity
-    fs.appendFileSync(path.join(projectRoot, ".agents/skills/codetraxis/SKILL.md"), "\n# Shared note\n");
+    fs.appendFileSync(path.join(projectRoot, ".agents/skills/codeintus/SKILL.md"), "\n# Shared note\n");
     const codexOnlyDel = await fetch(`${baseUrl}/skills/uninstall`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -167,7 +167,7 @@ async function testAgentIntegrationsApiAndUiFlow() {
     const codexOnlyDelBody = await codexOnlyDel.json();
     assert.equal(codexOnlyDelBody.success, true);
     assert.equal(codexOnlyDelBody.uninstalled[0].action, "dereferenced");
-    assert.ok(fs.existsSync(path.join(projectRoot, ".agents/skills/codetraxis/SKILL.md")));
+    assert.ok(fs.existsSync(path.join(projectRoot, ".agents/skills/codeintus/SKILL.md")));
 
     // Re-add codex with force, then remove last owner antigravity -> force needed because modified
     await fetch(`${baseUrl}/skills/install`, {
@@ -181,11 +181,11 @@ async function testAgentIntegrationsApiAndUiFlow() {
       body: JSON.stringify({ clients: ["codex", "antigravity"] }),
     });
     assert.equal(cleanBothDel.status, 200);
-    assert.equal(fs.existsSync(path.join(projectRoot, ".agents/skills/codetraxis")), false);
+    assert.equal(fs.existsSync(path.join(projectRoot, ".agents/skills/codeintus")), false);
     assert.ok(fs.existsSync(path.join(projectRoot, ".agents/skills/user-codex-skill/SKILL.md")));
 
     // 7. Reject symlinks even with force:true & reject invalid client IDs cleanly
-    const kiroSymTarget = path.join(projectRoot, ".kiro/skills/codetraxis/SKILL.md");
+    const kiroSymTarget = path.join(projectRoot, ".kiro/skills/codeintus/SKILL.md");
     fs.mkdirSync(path.dirname(kiroSymTarget), { recursive: true });
     try {
       fs.symlinkSync(path.join(outsideDir, "host-secret.txt"), kiroSymTarget);

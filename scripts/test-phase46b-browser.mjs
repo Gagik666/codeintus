@@ -198,7 +198,7 @@ try {
   );
   fs.writeFileSync(
     path.join(tmpProj, "src/main.tsx"),
-    `import "./codetraxisAgent";\nexport const ok = true;\n`
+    `import "./codeIntusAgent";\nexport const ok = true;\n`
   );
 
   const serverPort = await getFreePort();

@@ -1,3 +1,4 @@
+import { dashboardSession } from "./dashboardSession";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
 import type { ProjectLifecycleController } from "../utils/indexer/projectLifecycle";
 import { IndexingStatusError } from "../utils/indexer/indexingStatusService";
@@ -79,38 +80,7 @@ export function createEditorRoutes(
     }
   });
 
-  // Strict explicit-origin UI session capability bootstrap using existing localApiSecurity token
-  router.get("/session", (req: Request, res: Response) => {
-    res.setHeader("Vary", "Origin");
-    const sessionCheck = originPolicy.validateSessionBootstrap(req);
-    if (!sessionCheck.allowed) {
-      res.status(403).json({
-        error: {
-          code: "ACCESS_DENIED",
-          message: sessionCheck.reason ?? "Unauthorized origin for CodeTraxis session bootstrap.",
-        },
-      });
-      return;
-    }
-
-    if (Date.now() > securityConfig.expiresAtMs) {
-      res.status(401).json({
-        error: {
-          code: "UNAUTHORIZED",
-          message: "Local CodeTraxis runtime credential has expired.",
-        },
-      });
-      return;
-    }
-
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-    res.setHeader("Pragma", "no-cache");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.json({
-      token: securityConfig.token,
-      expiresAtMs: securityConfig.expiresAtMs,
-    });
-  });
+  router.get("/session", dashboardSession(originPolicy, securityConfig));
 
   // Protected external editor launch endpoint (explicit Origin/Host + mandatory Bearer token + canonical path)
   router.post("/open", async (req: Request, res: Response) => {

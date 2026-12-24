@@ -12,7 +12,7 @@ import { WebSocket } from "ws";
 
 const require = createRequire(import.meta.url);
 const ROOT = process.cwd();
-const DIST_SRC = path.join(ROOT, "codetraxisAgent-dist");
+const DIST_SRC = path.join(ROOT, "codeIntusAgent-dist");
 
 function prepareEsmTempDir() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ct-rt-p1-agent-"));
@@ -50,7 +50,7 @@ const {
 const express = require("express");
 
 function makeTmp(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codetraxis-rt-p1-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `codeintus-rt-p1-${label}-`));
 }
 
 function rmSafe(dir) {
@@ -126,7 +126,7 @@ async function testErrorInterceptor() {
     // B) Real uncaught JS error with secret in message & stack URL + >8 frames + agent frame
     const rawStack = [
       "TypeError: Failed with Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.abc.def",
-      "    at codetraxisAgent/interceptors/errorInterceptor.ts:10:5",
+      "    at codeIntusAgent/interceptors/errorInterceptor.ts:10:5",
       "    at handleLogin (https://user:supersecret@app.example.com/auth?token=tok123&ok=1:12:4)",
       ...Array.from({ length: 12 }, (_, i) => `    at frame${i} (src/app.ts:${i + 1}:1)`),
     ].join("\n");
@@ -139,7 +139,7 @@ async function testErrorInterceptor() {
     assert.ok(!JSON.stringify(sent[0]).includes("supersecret"));
     assert.ok(!JSON.stringify(sent[0]).includes("tok123"));
     assert.ok(!JSON.stringify(sent[0]).includes("hunter2"));
-    assert.ok(!sent[0].error.stack.includes("codetraxisAgent/"));
+    assert.ok(!sent[0].error.stack.includes("codeIntusAgent/"));
     const frameLines = sent[0].error.stack.split("\n").filter((l) => l.trim().startsWith("at "));
     assert.ok(frameLines.length <= 8, `Expected <=8 frames, got ${frameLines.length}`);
 
@@ -757,7 +757,7 @@ async function testAgentDistributionAndResolution() {
 
     const rnRes = await installAgent(rnProj, "proj-rn-resolve");
     assert.equal(rnRes.success, true, rnRes.error);
-    const agentRoot = path.join(rnProj, "codetraxisAgent");
+    const agentRoot = path.join(rnProj, "codeIntusAgent");
     const expectedFiles = [
       "index.js",
       "shared.js",
@@ -808,7 +808,7 @@ async function testAgentDistributionAndResolution() {
     fs.writeFileSync(path.join(htmlProj, "public/index.html"), "<html><body><div id='root'></div></body></html>");
     const htmlRes = await installAgent(htmlProj, "proj-html-bundle");
     assert.equal(htmlRes.success, true, htmlRes.error);
-    const bundle = fs.readFileSync(path.join(htmlProj, "public/codetraxisAgent.js"), "utf8");
+    const bundle = fs.readFileSync(path.join(htmlProj, "public/codeIntusAgent.js"), "utf8");
     assert.ok(bundle.includes("setupErrorInterceptor(_bridge)"));
     new Function(bundle); // throws SyntaxError if any top-level const collisions remain
 

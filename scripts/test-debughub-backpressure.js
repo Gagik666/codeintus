@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * CodeTraxis — Phase 4.3: Server Event Gateway & Backpressure
+ * CodeIntus — Phase 4.3: Server Event Gateway & Backpressure
  *
  * Automated tests for per-viewer bounded delivery queues and backpressure
- * protection in the CodeTraxis Node.js WebSocket Server.
+ * protection in the CodeIntus Node.js WebSocket Server.
  *
  * Coverage:
  *   - Basic delivery (fast viewer, multiple viewers, legacy, batch,

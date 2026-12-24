@@ -10,6 +10,7 @@ const EMPTY_PATH_SET: ReadonlySet<string> = new Set();
 const ROOT_PATH_KEY = Symbol("root");
 
 export interface JsonOrTextProps {
+  collapsed?: boolean | number;
   value: unknown;
   eventId?: string;
   section?: string;
@@ -18,7 +19,7 @@ export interface JsonOrTextProps {
 }
 
 export const JsonOrText: React.FC<JsonOrTextProps> = React.memo(
-  ({ value, eventId, section, expandedPaths, onJsonPathToggle }) => {
+  ({ value, eventId, section, expandedPaths, onJsonPathToggle, collapsed = true }) => {
     const parsed = useMemo(() => tryParseJson(value), [value]);
     const persistEnabled = Boolean(eventId && section && onJsonPathToggle);
 
@@ -86,7 +87,7 @@ export const JsonOrText: React.FC<JsonOrTextProps> = React.memo(
               "--w-rjv-background-color": "transparent",
             } as React.CSSProperties
           }
-          collapsed={persistEnabled ? false : true}
+          collapsed={persistEnabled ? false : collapsed}
           shouldExpandNodeInitially={persistEnabled ? handleShouldExpand : undefined}
           onExpand={persistEnabled ? handleJsonExpand : undefined}
           displayDataTypes={false}

@@ -135,7 +135,7 @@ function inferTarget(rawMethod: string, capturedEndpoint: string): HttpRequestTa
 
   let pathname: string;
   try {
-    const parsed = new URL(capturedEndpoint, "http://codetraxis.local");
+    const parsed = new URL(capturedEndpoint, "http://codeintus.local");
     if (/%(?![0-9A-Fa-f]{2})/.test(capturedEndpoint)) return null;
     const withoutOrigin = /^https?:\/\//i.test(capturedEndpoint)
       ? capturedEndpoint.slice(capturedEndpoint.indexOf("/", capturedEndpoint.indexOf("://") + 3))

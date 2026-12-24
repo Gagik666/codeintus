@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { StageStateRecord, StageStatus } from "../../native/codetraxisCore";
+import type { StageStateRecord, StageStatus } from "../../native/codeIntusCore";
 import {
   DEFAULT_RESOURCE_CONFIG,
   ResourceLimiter,

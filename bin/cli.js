@@ -35,25 +35,10 @@ const c = {
   }
 };
 
-const gradient = (text) => {
-  const colors = [c.cyan, c.blue, c.magenta];
-  return text.split('').map((ch, i) =>
-    colors[i % colors.length] + ch
-  ).join('') + c.reset;
-};
-
-const neonGradient = (line, idx) => {
-  // Holographic gradient: cyan → purple → magenta → blue
-  const colors = [
-    c.neonCyan + c.bold,
-    c.electricBlue + c.bold,
-    c.neonPurple + c.bold,
-    c.neonMagenta + c.bold,
-    c.neonPink + c.bold,
-    c.neonBlue + c.bold
-  ];
-  return colors[idx % colors.length] + line + c.reset;
-};
+const rich = process.stdout.isTTY && process.env.NO_COLOR === undefined && process.env.TERM !== 'dumb';
+if (!rich) {
+  for (const key of Object.keys(c)) if (typeof c[key] === 'string') c[key] = '';
+}
 
 const box = {
   tl: '╭', tr: '╮', bl: '╰', br: '╯',
@@ -80,7 +65,7 @@ if (args[0] === 'skill') {
     try {
       execSync('npm run build:server', { cwd: path.join(__dirname, '..'), stdio: 'inherit' });
     } catch {
-      process.stderr.write(`\n  ${c.red}✗${c.reset}  failed to build CodeTraxis Skill CLI\n\n`);
+      process.stderr.write(`\n  ${c.red}✗${c.reset}  failed to build CodeIntus Skill CLI\n\n`);
       process.exit(1);
     }
   }
@@ -94,7 +79,8 @@ if (args[0] === 'skill') {
   return;
 }
 
-const devMode   = args.includes('--dev');
+const socialOnly = args.includes('--social-preview');
+const devMode   = !socialOnly && args.includes('--dev');
 const showHelp  = args.includes('--help') || args.includes('-h');
 const targetArg = args.find(a => !a.startsWith('-'));
 const ROOT      = targetArg ? path.resolve(targetArg) : process.cwd();
@@ -104,90 +90,112 @@ const PORT      = parseInt(process.env.PORT || '3333', 10);
 if (showHelp) {
   process.stdout.write([
     '',
-    `  ${c.cyan}${c.bold}codetraxis${c.reset}  — live file tree, code viewer & project intelligence`,
+    `  ${c.cyan}${c.bold}CodeIntus${c.reset}  — live file tree, code viewer & project intelligence`,
     '',
     `  ${c.bold}Usage${c.reset}`,
-    `    codetraxis [path]          start for the given project directory`,
-    `    codetraxis .               start for the current directory`,
-    `    codetraxis --dev           start in development mode`,
-    `    codetraxis skill <cmd>     generate, install, update, status, uninstall Skills`,
-    `    codetraxis --help          show this help`,
+    `    codeintus [path]          start for the given project directory`,
+    `    codeintus .               start for the current directory`,
+    `    codeintus --social-preview  open Social Preview Checker without a project`,
+    `    codeintus --dev           start in development mode`,
+    `    codeintus skill <cmd>     generate, install, update, status, uninstall Skills`,
+    `    codeintus --help          show this help`,
     '',
     `  ${c.bold}Env vars${c.reset}`,
-    `    PORT=4444 codetraxis .     override default port (3333)`,
+    `    PORT=4444 codeintus .     override default port (3333)`,
     '',
     `  ${c.bold}Examples${c.reset}`,
-    `    npx codetraxis .`,
-    `    npx codetraxis ~/projects/my-app`,
-    `    PORT=4000 codetraxis .`,
+    `    npx codeintus .`,
+    `    npx codeintus ~/projects/my-app`,
+    `    PORT=4000 codeintus .`,
     '',
   ].join('\n') + '\n');
   process.exit(0);
 }
 
-if (!fs.existsSync(ROOT)) {
+if (!socialOnly && !fs.existsSync(ROOT)) {
   process.stderr.write(`\n  ${c.red}✗${c.reset}  Directory not found: ${ROOT}\n\n`);
   process.exit(1);
 }
 
 // ── Print header ──────────────────────────────────────────────────────────────
+// Leave the last column free so the terminal doesn't wrap at the right edge.
+function columns() {
+  return Math.max(1, (process.stdout.columns || 80) - 1);
+}
+
+// Budget two cells for non-Latin glyphs, keeping joined emoji together.
+function fitName(name, limit, tail = false) {
+  const clean = name.replace(/[\x00-\x1f\x7f-\x9f]/g, '');
+  if (limit <= 0) return '';
+  if (/^[\x20-\x7e]*$/.test(clean) && clean.length <= limit) return clean;
+  const chars = Array.from(new Intl.Segmenter().segment(clean), part => part.segment);
+  if (tail) chars.reverse();
+  const kept = [];
+  let cells = 0;
+  for (const ch of chars) {
+    const size = /^[\x20-\x7e\u00c0-\u052f]$/.test(ch) ? 1 : 2;
+    if (cells + size > limit) {
+      if (cells === limit) kept.pop();
+      kept.push('…');
+      break;
+    }
+    kept.push(ch);
+    cells += size;
+  }
+  return (tail ? kept.reverse() : kept).join('');
+}
+
 function printHeader(port) {
-  const url     = `http://localhost:${port}`;
-  const project = path.basename(ROOT);
-  const mode    = devMode ? 'development' : 'production';
-  const version = getVersion();
+  const width = columns();
+  const url = `http://localhost:${port}`;
+  const project = socialOnly ? 'Social Preview Checker' : path.basename(ROOT);
+  const mode = devMode ? 'development' : 'production';
+  const version = 'v' + getVersion();
+  const tagline = 'Understand your code from within.';
+  const title = `${c.bold}${c.neonCyan}CodeIntus${c.reset}`;
+  const muted = text => c.dim + text + c.reset;
 
-  const termWidth = process.stdout.columns || 80;
+  const indent = width >= 28 ? '  ' : '';
+  const lines = [];
 
-  // Compact logo for narrow terminals
-  const logoCompact = [
-    '   ██████╗ ████████╗██╗  ██╗',
-    '  ██╔════╝╚══██╔══╝╚██╗██╔╝',
-    '  ██║        ██║    ╚███╔╝ ',
-    '  ██║        ██║    ██╔██╗ ',
-    '  ╚██████╗   ██║   ██╔╝ ██╗',
-    '   ╚═════╝   ╚═╝   ╚═╝  ╚═╝',
-    '',
-    '  CODETRAXIS'
-  ];
-
-  // Full logo for wide terminals
-  const logoFull = [
-    '   ██████╗ ██████╗ ██████╗ ███████╗████████╗██████╗  █████╗ ██╗  ██╗██╗███████╗',
-    '  ██╔════╝██╔═══██╗██╔══██╗██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚██╗██╔╝██║██╔════╝',
-    '  ██║     ██║   ██║██║  ██║█████╗     ██║   ██████╔╝███████║ ╚███╔╝ ██║███████╗',
-    '  ██║     ██║   ██║██║  ██║██╔══╝     ██║   ██╔══██╗██╔══██║ ██╔██╗ ██║╚════██║',
-    '  ╚██████╗╚██████╔╝██████╔╝███████╗   ██║   ██║  ██║██║  ██║██╔╝ ██╗██║███████║',
-    '   ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚══════╝'
-  ];
-
-  // Mini logo for very narrow terminals
-  const logoMini = [
-    '  ╔═════════════╗',
-    '  ║ CODETRAXIS  ║',
-    '  ╚═════════════╝'
-  ];
-
-  let logo, lineWidth;
-  if (termWidth < 60) {
-    logo = logoMini;
-    lineWidth = 40;
-  } else if (termWidth < 90) {
-    logo = logoCompact;
-    lineWidth = 50;
-  } else {
-    logo = logoFull;
-    lineWidth = 78;
+  // Only send inline image escapes to terminals that support the iTerm protocol.
+  const inline = rich && width >= 35 && !process.env.TMUX && !process.env.STY &&
+    ['iTerm.app', 'WezTerm'].includes(process.env.TERM_PROGRAM);
+  const icon = path.join(__dirname, '../client/dist/assets/apple-touch-icon.png');
+  const image = inline && fs.existsSync(icon);
+  if (image) {
+    const png = fs.readFileSync(icon).toString('base64');
+    lines.push(`\x1b]1337;File=inline=1;width=10;height=auto;preserveAspectRatio=1:${png}\x07`, '');
   }
 
-  process.stdout.write('\n');
-  logo.forEach((line, i) => process.stdout.write(neonGradient(line, i) + '\n'));
-  process.stdout.write(`\n  ${c.deepPurple}${box.h.repeat(Math.min(lineWidth, termWidth - 4))}${c.reset}\n\n`);
-
-  process.stdout.write(`  ${c.neonCyan}${c.bold}${project}${c.reset}  ${c.dim}${c.neonPurple}v${version}${c.reset}\n`);
-  process.stdout.write(`  ${c.electricBlue}${box.arrow}${c.reset}  ${c.neonBlue}${url}${c.reset}\n`);
-  process.stdout.write(`  ${box.rocket}  ${devMode ? c.neonPink : c.neonGreen}${c.bold}${mode}${c.reset}\n`);
-  process.stdout.write(`\n  ${c.deepPurple}${box.h.repeat(Math.min(lineWidth, termWidth - 4))}${c.reset}\n\n`);
+  // A monospace mark stays sharp even with custom fonts and line spacing.
+  const wide = rich && !image && width >= 53;
+  const mark = wide ? [
+    '   _____   ',
+    '  /     \\  ',
+    ' /       \\ ',
+    '|   </>   |',
+    ' \\       / ',
+    '  \\_____/  ',
+  ] : [];
+  const room = width - indent.length - (wide ? 14 : 0);
+  const address = room >= url.length ? url : room >= 15 ? `localhost:${port}` : `:${port}`;
+  const link = c.neonCyan + address + c.reset;
+  const prefix = !image && !wide && room >= 16 ? '</>  ' : '';
+  const suffix = room >= prefix.length + 11 + version.length ? '  ' + muted(version) : '';
+  const info = [prefix + title + suffix];
+  if (room >= tagline.length) info.push(muted(tagline));
+  if (room >= 10 + url.length) {
+    info.push('', muted('Project   ') + fitName(project, room - 10),
+      muted('Local     ') + link, muted('Mode      ') + mode);
+  } else {
+    info.push(fitName(project, room), link, room >= mode.length ? mode : mode.slice(0, 3));
+  }
+  info.forEach((line, i) => {
+    const left = wide ? (i < 3 ? c.neonCyan : c.neonBlue) + mark[i] + c.reset + '   ' : '';
+    lines.push(indent + left + line);
+  });
+  process.stdout.write('\n' + lines.join('\n') + '\n\n');
 }
 
 function getVersion() {
@@ -236,10 +244,10 @@ async function waitForHttpReady(url, { isCancelled, timeoutMs = 30000, pollInter
 
 // ── Production ────────────────────────────────────────────────────────────────
 async function startProd() {
-  const distEntry = path.join(__dirname, '../server/dist/index.js');
+  const distEntry = path.join(__dirname, socialOnly ? '../server/dist/socialServer.js' : '../server/dist/index.js');
 
   if (!fs.existsSync(distEntry)) {
-    process.stdout.write(`  ${c.yellow}↳${c.reset}  first run — building codetraxis...\n`);
+    process.stdout.write(`  ${c.yellow}↳${c.reset}  first run — building CodeIntus...\n`);
     process.stdout.write(`  ${c.dim}  (this only happens once)${c.reset}\n\n`);
     try {
       execSync('npm run build', { cwd: path.join(__dirname, '..'), stdio: 'inherit' });
@@ -253,9 +261,9 @@ async function startProd() {
   const port = await getFreePort(PORT);
   printHeader(port);
 
-  const server = spawn('node', [distEntry], {
+  const server = spawn('node', socialOnly ? [distEntry] : [distEntry, '--local-dashboard'], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, WORKING_DIR: ROOT, PORT: String(port) },
+    env: { ...process.env, ...(socialOnly ? {} : { WORKING_DIR: ROOT }), PORT: String(port) },
   });
 
   // Forward server stdout — filter noise, format nicely
@@ -264,9 +272,10 @@ async function startProd() {
   let spinnerInterval = null;
 
   const showSpinner = (text) => {
-    if (!process.stdout.isTTY) return;
+    if (!rich) return;
     if (spinnerInterval) clearInterval(spinnerInterval);
     spinnerInterval = setInterval(() => {
+      if (columns() < text.length + 5) return;
       if (process.stdout.clearLine) process.stdout.clearLine(0);
       if (process.stdout.cursorTo) process.stdout.cursorTo(2);
       process.stdout.write(`${c.neonCyan}${spinner.get()}${c.reset}  ${c.dim}${text}${c.reset}`);
@@ -292,8 +301,9 @@ async function startProd() {
         if (!serverReady) {
           serverReady = true;
           stopSpinner();
-          process.stdout.write(`  ${c.neonGreen}${c.bold}${box.check}${c.reset}  ${c.white}Server ready${c.reset}  ${c.electricBlue}${box.arrow}${c.reset}  ${c.dim}launching browser...${c.reset}\n`);
-          showSpinner('Initializing watcher...');
+          const launching = columns() >= 43 ? `  ${c.electricBlue}${box.arrow}${c.reset}  ${c.dim}launching browser...${c.reset}` : '';
+          process.stdout.write(`  ${c.neonGreen}${c.bold}${box.check}${c.reset}  Server ready${launching}\n`);
+          if (!socialOnly) showSpinner('Initializing watcher...');
         }
         continue;
       }
@@ -302,11 +312,9 @@ async function startProd() {
           watchingShown = true;
           stopSpinner();
           const dir = line.split('Watching:')[1]?.trim();
-          const shortDir = dir.length > 60 ? '...' + dir.slice(-57) : dir;
-          const termWidth = process.stdout.columns || 80;
-          const lineWidth = Math.min(78, termWidth - 4);
-          process.stdout.write(`  ${c.neonGreen}${c.bold}${box.check}${c.reset}  ${c.white}Watching${c.reset}  ${c.neonPurple}${shortDir}${c.reset}\n\n`);
-          process.stdout.write(`  ${c.deepPurple}${box.h.repeat(lineWidth)}${c.reset}\n\n`);
+          const width = columns();
+          const shortDir = fitName(dir || ROOT, width - 15, true);
+          process.stdout.write(`  ${c.neonGreen}${c.bold}${box.check}${c.reset}  Watching  ${c.neonPurple}${shortDir}${c.reset}\n\n`);
         }
         continue;
       }
@@ -327,7 +335,7 @@ async function startProd() {
   let browserCancelled = false;
   let browserOpened = false;
   const openWhenReady = async () => {
-    const ready = await waitForHttpReady(`http://127.0.0.1:${port}/api/project-id`, {
+    const ready = await waitForHttpReady(`http://127.0.0.1:${port}/${socialOnly ? "social-preview" : "api/project-id"}`, {
       isCancelled: () => browserCancelled,
     });
     if (!ready || browserCancelled || browserOpened) return;

@@ -2,7 +2,7 @@ import path from "node:path";
 import {
   deleteLiteralsByFileIds, listLiteralIndexFiles, replaceFileLiteralsBatch,
   type FileLiteralBundleInput,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import { decodeValidatedAstArtifact } from "../parsers/validatedAstArtifact";
 import { MAX_DECOMPRESSED_AST_BYTES } from "../parsers/parserTypes";
 import { IncompleteInputError, StageCancelledError } from "../stageErrors";

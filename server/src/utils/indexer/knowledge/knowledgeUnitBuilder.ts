@@ -9,7 +9,7 @@ import type {
   StoredModuleExportRecord,
   StoredParseResultRecord,
   StoredSymbolRecord,
-} from "../../../native/codetraxisCore";
+} from "../../../native/codeIntusCore";
 import type { StageStorageFacade } from "../stageTypes";
 import { readBoundedSourceFile } from "../stages/sourceReader";
 import { isSensitivePath, redactSensitiveText } from "../../security/secretRedactor";

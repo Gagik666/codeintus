@@ -7,7 +7,7 @@
  * 1. 100 files
  * 2. 1,000 files
  * 3. 10,000 files
- * 4. CodeTraxis project itself
+ * 4. CodeIntus project itself
  */
 
 const fs = require('node:fs');
@@ -15,7 +15,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { performance } = require('node:perf_hooks');
 
-const { scanProject, scanProjectSync } = require('../server/dist/native/codetraxisCore');
+const { scanProject, scanProjectSync } = require('../server/dist/native/codeIntusCore');
 const { loadGitignore } = require('../server/dist/utils/file/gitignoreLoader');
 
 function runPureJsScan(workingDir) {
@@ -158,15 +158,15 @@ async function benchmarkScenario(name, dirPath, iterations = 10) {
 }
 
 async function main() {
-  const tmpRoot = path.join(os.tmpdir(), `codetraxis_bench_${Date.now()}`);
+  const tmpRoot = path.join(os.tmpdir(), `codeintus_bench_${Date.now()}`);
   fs.mkdirSync(tmpRoot, { recursive: true });
 
   const results = [];
 
   try {
-    // Scenario 1: CodeTraxis Repository
+    // Scenario 1: CodeIntus Repository
     const repoRoot = path.resolve(__dirname, '..');
-    results.push(await benchmarkScenario('CodeTraxis Repository', repoRoot, 15));
+    results.push(await benchmarkScenario('CodeIntus Repository', repoRoot, 15));
 
     // Scenario 2: 100 Files
     const dir100 = path.join(tmpRoot, 'bench_100');

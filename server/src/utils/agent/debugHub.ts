@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 import type { IncomingMessage } from "node:http";
 import type { Server } from "node:http";
 import { redactSensitiveText } from "../security/secretRedactor";
 
 /**
- * CodeTraxis — Phase 4.3: Server Event Gateway & Backpressure
+ * CodeIntus — Phase 4.3: Server Event Gateway & Backpressure
  *
  * Per-viewer bounded outbound delivery queues with backpressure protection.
  *
@@ -129,11 +130,63 @@ export interface ViewerDeliveryState {
   pendingGap: StreamGapInfo | null;
 }
 
+// Untrusted display metadata only. It never grants access to proxy or editor APIs.
+interface RuntimeInfo {
+  platform: string;
+  streamId?: string;
+  os?: string;
+  browser?: string;
+  device?: string;
+  engine?: string;
+}
+
+function runtimeInfo(req: IncomingMessage): RuntimeInfo {
+  try {
+    const raw = new URL(req.url ?? "/", "http://localhost").searchParams.get("runtimeInfo");
+    const data = raw && raw.length <= 512 ? JSON.parse(raw) : {};
+    const pick = (value: unknown, pattern: RegExp) =>
+      typeof value === "string" && pattern.test(value) ? value : undefined;
+    return {
+      platform: pick(data.platform, /^(Web|React Native|Node\.js|Next\.js client|Next\.js server)$/) ?? "Unknown",
+      streamId: pick(data.streamId, /^[a-z0-9]{1,48}$/),
+      os: pick(data.os, /^(Windows|macOS|Linux|Chrome OS|Android|iOS)$/),
+      device: pick(data.device, /^(Mobile|Tablet|Desktop)$/),
+      browser: pick(data.browser, /^(Chrome|Firefox|Safari|Edge) [0-9.]{1,24}$/),
+      engine: pick(data.engine, /^(Hermes|Node\.js [0-9.]{1,24})$/),
+    };
+  } catch { return { platform: "Unknown" }; }
+}
+
+// A pre-metadata agent still sends the stream ID with its SEO snapshot.
+// Only use coarse browser hints after the socket has demonstrated DOM support.
+// Never infer a browser from the viewer, the project type or a UA alone.
+function legacyBrowserHints(req: IncomingMessage) {
+  const ua = (req.headers["user-agent"] ?? "").slice(0, 512);
+  const os = /iPad|iPhone|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android"
+    : /Macintosh/.test(ua) ? "macOS" : /Windows NT/.test(ua) ? "Windows"
+    : /CrOS/.test(ua) ? "Chrome OS" : /X11; Linux/.test(ua) ? "Linux" : undefined;
+  const device = /iPad|Tablet/.test(ua) ? "Tablet" : /Mobile|iPhone|iPod/.test(ua) ? "Mobile"
+    : os && os !== "Android" && os !== "iOS" ? "Desktop" : undefined;
+  const versions = [
+    ["Edge", /Edg(?:A|iOS)?\/([\d.]{1,24})/],
+    ["Firefox", /(?:Firefox|FxiOS)\/([\d.]{1,24})/],
+    ["Chrome", /(?:Chrome|CriOS)\/([\d.]{1,24})/],
+    ["Safari", /Version\/([\d.]{1,24}).*Safari\//],
+  ] as const;
+  for (const [name, pattern] of versions) {
+    const version = ua.match(pattern)?.[1];
+    if (version) return { os, device, browser: name + " " + version };
+  }
+  return { os, device };
+}
+
 interface AgentSocket extends WebSocket {
+  info?: RuntimeInfo;
   projectId?: string;
 }
 
 interface ViewerSocket extends WebSocket {
+  wantsRuntimes?: boolean;
   projectId?: string;
   supportsBatch?: boolean;
 }
@@ -173,6 +226,7 @@ export interface RetainedRuntimeMeta {
 }
 
 interface RetainedRuntimeRecord {
+  runtime?: "server" | "client";
   id: string | null;
   type: "network" | "console" | "error";
   subtype: string | null;
@@ -230,7 +284,7 @@ let nextServerArrivalSequence = 1;
 const RETAINED_MAX_USEFUL_FRAMES = 14;
 const RETAINED_MAX_STACK_CHARS = 2048;
 const RETAINED_INTERNAL_FRAME_RE =
-  /InternalBytecode\.js|\(native\)|\[native code\]|codetraxisAgent[\\/]|__tv_|tvFetch|tvXhr/;
+  /InternalBytecode\.js|\(native\)|\[native code\]|codeIntusAgent[\\/]|__tv_|tvFetch|tvXhr/;
 const RETAINED_AXIOS_INTERNAL_FRAME_RE =
   /\b(?:dispatchXhrRequest|sendRequest|dispatchRequest|\?anon_\d+_httpMethod|httpMethod|\?anon_\d+_request)\b/;
 
@@ -447,6 +501,7 @@ function normalizeRetainedEvent(
     return {
       id,
       type: "network",
+      runtime: ev.runtime === "server" ? "server" : "client",
       subtype: null,
       streamId,
       sequence,
@@ -559,6 +614,7 @@ function normalizeRetainedEvent(
   return {
     id,
     type: "console",
+    runtime: ev.runtime === "server" ? "server" : "client",
     subtype: null,
     streamId,
     sequence,
@@ -900,6 +956,7 @@ export function queryRetainedRuntimeNetworkEvents(
     serverReceivedAt: ev.serverReceivedAt,
     serverArrivalSequence: ev.serverArrivalSequence,
     transport: ev.transport,
+    runtime: ev.runtime,
     method: ev.method ?? "GET",
     url: ev.url,
     status: ev.status,
@@ -982,6 +1039,7 @@ export function queryRetainedRuntimeConsoleEvents(
     serverReceivedAt: ev.serverReceivedAt,
     serverArrivalSequence: ev.serverArrivalSequence,
     level: ev.level ?? "log",
+    runtime: ev.runtime,
     messagePreview: ev.messagePreview,
     timestamp: ev.timestamp,
   }));
@@ -1117,11 +1175,11 @@ type LogLevel = "normal" | "debug" | "silent";
 
 function hubLogLevel(): LogLevel {
   const envVal = (
-    process.env.CODETRAXIS_DEBUG_HUB_LOG ||
-    process.env.CODETRAXIS_LOG ||
+    process.env.CODEINTUS_DEBUG_HUB_LOG ||
+    process.env.CODEINTUS_LOG ||
     ""
   ).toLowerCase().trim();
-  if (envVal === "debug" || envVal === "verbose" || process.env.CODETRAXIS_DEBUG === "true") {
+  if (envVal === "debug" || envVal === "verbose" || process.env.CODEINTUS_DEBUG === "true") {
     return "debug";
   }
   if (envVal === "silent" || envVal === "none") {
@@ -1132,19 +1190,19 @@ function hubLogLevel(): LogLevel {
 
 function hubDebug(...args: unknown[]): void {
   if (hubLogLevel() === "debug") {
-    console.log("[codetraxis:debug-hub:debug]", ...args);
+    console.log("[codeintus:debug-hub:debug]", ...args);
   }
 }
 
 function hubWarn(...args: unknown[]): void {
   if (hubLogLevel() !== "silent") {
-    console.warn("[codetraxis:debug-hub:warn]", ...args);
+    console.warn("[codeintus:debug-hub:warn]", ...args);
   }
 }
 
 function hubError(...args: unknown[]): void {
   if (hubLogLevel() !== "silent") {
-    console.error("[codetraxis:debug-hub:error]", ...args);
+    console.error("[codeintus:debug-hub:error]", ...args);
   }
 }
 
@@ -1928,6 +1986,8 @@ export function getHubDiagnostics(): HubDiagnostics {
 // ══════════════════════════════════════════════════════════════════════════
 
 export interface DebugHubSourceEnrichmentOptions {
+  isNextProject?: (projectId: string) => boolean;
+  onAgent?: (socket: WebSocket, req: IncomingMessage, projectId: string) => void;
   enrichNetworkEvent?: (
     projectId: string,
     event: Record<string, unknown>
@@ -1943,7 +2003,60 @@ export function setupDebugHub(
     noServer: true,
     maxPayload: MAX_WS_PAYLOAD_BYTES,
   });
+  function updateRuntimes(projectId: string, target?: ViewerSocket) {
+    const agents = agentsByProject.get(projectId);
+    const runtimes = [];
+    if (agents) for (const agent of agents) {
+      if (runtimes.length === 32) break;
+      runtimes.push(agent.info);
+    }
+    const payload = JSON.stringify({ kind: "protocol_control", action: "runtimes", runtimes });
+    for (const viewer of target ? [target] : viewersByProject.get(projectId) ?? []) {
+      if (!viewer.wantsRuntimes || viewer.readyState !== WebSocket.OPEN) continue;
+      const state = viewerStates.get(viewer);
+      if (state) {
+        const seq = nextSequence(projectId);
+        deliverToViewer(state, payload, false, 1, seq, seq);
+      }
+    }
+  }
   const pendingSourceEnrichment = new Set<string>();
+  // Next can run register() and SSR before the dashboard opens /debug.
+  // Hold only unseen server events, coalescing pending and terminal frames.
+  const waiting = new Map<string, { projectId: string; payload: string; bytes: number }>();
+  let waitingBytes = 0;
+  function forget(key: string) {
+    waitingBytes -= waiting.get(key)?.bytes ?? 0;
+    waiting.delete(key);
+  }
+  function bufferServerEvent(projectId: string, event: unknown) {
+    const ev = event as Record<string, unknown> | null;
+    if ((ev?.type !== "network" && ev?.type !== "console") || ev.runtime !== "server" || typeof ev.id !== "string") return;
+    const key = JSON.stringify([projectId, ev.type, ev.id]);
+    const payload = JSON.stringify(ev);
+    const bytes = Buffer.byteLength(payload) + Buffer.byteLength(key);
+    forget(key);
+    waiting.set(key, { projectId, payload, bytes });
+    waitingBytes += bytes;
+    while (waiting.size > 100 || waitingBytes > MAX_RETAINED_PROJECT_BYTES) {
+      forget(waiting.keys().next().value!);
+    }
+  }
+  // A document may have finished loading before the viewer connects.
+  // Keep one bounded snapshot per live browser. Another tab reloading must
+  // not invalidate the document or image routing for a still-connected tab.
+  const seoBySocket = new Map<AgentSocket, { projectId: string; id: string; payload: string }>();
+  const pendingImages = new Map<string, { owner:AgentSocket; finish:(value:unknown)=>void }>();
+  function rememberSeo(projectId: string, owner: AgentSocket, event: unknown) {
+    if (!event || typeof event !== "object" || (event as {type?: unknown}).type !== "seo") return;
+    const payload = JSON.stringify(event);
+    if (Buffer.byteLength(payload) > 128 * 1024) return;
+    const id = (event as { id?: unknown }).id;
+    if (typeof id !== "string") return;
+    seoBySocket.delete(owner);
+    if (seoBySocket.size >= 32) seoBySocket.delete(seoBySocket.keys().next().value!);
+    seoBySocket.set(owner, { projectId, id, payload });
+  }
 
   const scheduleSourceEnrichment = (projectId: string, event: unknown) => {
     if (!event || typeof event !== "object" || Array.isArray(event)) return;
@@ -1986,7 +2099,25 @@ export function setupDebugHub(
       agentsByProject.set(projectId, new Set());
       projectSequences.set(projectId, 0);
     }
+    socket.info = runtimeInfo(req);
+    const legacyHints = socket.info.platform === "Unknown" ? legacyBrowserHints(req) : undefined;
+    const observeRuntime = (event: unknown) => {
+      if (!legacyHints || socket.info?.platform !== "Unknown" || !event || typeof event !== "object") return;
+      const ev = event as Record<string, unknown>;
+      const browser = ev.type === "seo" && Array.isArray(ev.rows);
+      const server = (ev.type === "console" || ev.type === "network") && ev.runtime === "server";
+      if (!browser && !server) return;
+      const next = enrichmentOptions.isNextProject?.(projectId);
+      socket.info = {
+        ...(browser ? legacyHints : {}),
+        platform: browser ? (next ? "Next.js client" : "Web") : (next ? "Next.js server" : "Node.js"),
+        streamId: typeof ev.streamId === "string" && /^[a-z0-9]{1,48}$/.test(ev.streamId) ? ev.streamId : undefined,
+      };
+      updateRuntimes(projectId);
+    };
     agentsByProject.get(projectId)!.add(socket);
+    updateRuntimes(projectId);
+    enrichmentOptions.onAgent?.(socket, req, projectId);
 
     // Advertise batching and the always-on call-site capture behavior to new agents.
     try {
@@ -2022,6 +2153,10 @@ export function setupDebugHub(
 
       // Never forward control frames to viewers
       if (parsed.kind === "protocol_control") {
+        if (parsed.action === "seo_image" && typeof parsed.requestId === "string") {
+          const request = pendingImages.get(parsed.requestId);
+          if (request?.owner === socket) request.finish(parsed.result);
+        }
         return;
       }
 
@@ -2031,12 +2166,17 @@ export function setupDebugHub(
 
         const batchStreamId = typeof parsed.streamId === "string" ? parsed.streamId : null;
         for (const ev of parsed.events) {
+          observeRuntime(ev);
+          rememberSeo(projectId, socket, ev);
           upsertRetainedEvent(projectId, ev, batchStreamId);
           scheduleSourceEnrichment(projectId, ev);
         }
 
         const viewers = viewersByProject.get(projectId);
-        if (!viewers || viewers.size === 0) return;
+        if (!viewers?.size) {
+          for (const ev of parsed.events) bufferServerEvent(projectId, ev);
+          return;
+        }
 
         let legacySerialized: string[] | null = null;
 
@@ -2068,11 +2208,16 @@ export function setupDebugHub(
         return;
       }
 
+      observeRuntime(parsed);
+      rememberSeo(projectId, socket, parsed);
       upsertRetainedEvent(projectId, parsed);
       scheduleSourceEnrichment(projectId, parsed);
 
       const viewers = viewersByProject.get(projectId);
-      if (!viewers || viewers.size === 0) return;
+      if (!viewers?.size) {
+        bufferServerEvent(projectId, parsed);
+        return;
+      }
 
       // Legacy individual event
       const seq = nextSequence(projectId);
@@ -2084,9 +2229,11 @@ export function setupDebugHub(
     });
 
     const cleanupAgent = () => {
+      seoBySocket.delete(socket);
       const agents = agentsByProject.get(projectId);
       if (agents) {
-        agents.delete(socket);
+        if (!agents.delete(socket)) return;
+        updateRuntimes(projectId);
         if (agents.size === 0) {
           agentsByProject.delete(projectId);
           const viewers = viewersByProject.get(projectId);
@@ -2125,6 +2272,18 @@ export function setupDebugHub(
 
     const state = createViewerState(socket, projectId);
     viewerStates.set(socket, state);
+    for (const seo of seoBySocket.values()) {
+      if (seo.projectId !== projectId) continue;
+      const seq = nextSequence(projectId);
+      deliverToViewer(state, seo.payload, false, 1, seq, seq);
+    }
+
+    for (const [key, item] of waiting) {
+      if (item.projectId !== projectId) continue;
+      forget(key);
+      const seq = nextSequence(projectId);
+      deliverToViewer(state, item.payload, false, 1, seq, seq);
+    }
 
     // Capability negotiation
     socket.on("message", (raw) => {
@@ -2138,6 +2297,10 @@ export function setupDebugHub(
           Array.isArray(msg.capabilities) &&
           msg.capabilities.includes("event_batch_v1")
         ) {
+          if (msg.capabilities.includes("runtime_info_v1")) {
+            socket.wantsRuntimes = true;
+            updateRuntimes(projectId, socket);
+          }
           socket.supportsBatch = true;
           state.supportsBatch = true;
         }
@@ -2166,6 +2329,31 @@ export function setupDebugHub(
       });
     }
   });
+  return function requestSeoImage(projectId:string, documentId:string, url:string, signal:AbortSignal) {
+    const match = Array.from(seoBySocket).find(([, item]) => item.projectId === projectId && item.id === documentId);
+    if (!match || match[0].readyState !== WebSocket.OPEN || signal.aborted) return Promise.resolve(null);
+    const [owner, entry] = match;
+    const event = JSON.parse(entry.payload);
+    if (event.id !== documentId || !Array.isArray(event.rows) ||
+        !event.rows.some((row:{key:string;value:string}) => row?.value === url &&
+          /^(og:image(:(secure_url|url))?|twitter:image(:src)?)$/.test(row.key))) return Promise.resolve(null);
+    const requestId = randomUUID();
+    return new Promise<unknown>(resolve => {
+      const cancel = () => finish(null);
+      const timer = setTimeout(cancel, 13000);
+      function finish(result:unknown) {
+        pendingImages.delete(requestId);
+        signal.removeEventListener("abort",cancel);
+        clearTimeout(timer);
+        resolve(result);
+      }
+      signal.addEventListener("abort",cancel,{once:true});
+      pendingImages.set(requestId,{owner,finish});
+      owner.send(JSON.stringify({kind:"protocol_control",action:"seo_image",requestId,url}),err=>{
+        if (err) cancel();
+      });
+    });
+  };
 }
 
 // ══════════════════════════════════════════════════════════════════════════
