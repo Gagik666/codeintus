@@ -12,7 +12,11 @@ CodeIntus brings network requests, console output, page metadata and source code
 
 > **CodeIntus is currently in Beta.** The release target is `1.0.6-beta.1`. Features are still being tested. Bugs and breaking changes may occur.
 
-[Quick start](#quick-start) · [Inspectors](#inspectors) · [AI integrations](#ai-integrations) · [Compatibility](#compatibility) · [Contributing](https://github.com/Gagik666/codeintus/blob/master/CONTRIBUTING.md)
+[Product Demo](#product-demo) · [Quick start](#quick-start) · [Inspectors](#inspectors) · [AI integrations](#ai-integrations) · [Compatibility](#compatibility) · [Contributing](https://github.com/Gagik666/codeintus/blob/master/CONTRIBUTING.md)
+
+## Product Demo
+
+[![Watch the 44-second CodeIntus product demo (MP4)](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/product-demo.png)](https://github.com/Gagik666/codeintus/releases/download/v1.0.6-beta.1/codeintus-promo.mp4)
 
 ## Quick start
 
