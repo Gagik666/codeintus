@@ -16,7 +16,14 @@ CodeIntus brings network requests, console output, page metadata and source code
 
 ## Product Demo
 
-[![Watch the 44-second CodeIntus product demo (MP4)](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/product-demo.png)](https://github.com/Gagik666/codeintus/releases/download/v1.0.6-beta.1/codeintus-promo.mp4)
+https://github.com/user-attachments/assets/a45a1797-62bf-4d24-b789-09e9d21d0eeb
+
+<details>
+<summary>Preview the 44-second demo as a still image</summary>
+
+![CodeIntus product demo](https://raw.githubusercontent.com/Gagik666/codeintus/master/assets/product-demo.png)
+
+</details>
 
 ## Quick start
 
