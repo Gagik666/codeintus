@@ -20,12 +20,18 @@ on:
 permissions:
   contents: read
 
+# Share one slot across all refs and modes, including releases awaiting approval.
+concurrency:
+  group: codeintus-native-distribution
+  cancel-in-progress: false
+
 jobs:
   core:
     name: Build and load / ${{ matrix.key }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     strategy: &hosts
+      max-parallel: 2
       fail-fast: false
       matrix:
         include:
