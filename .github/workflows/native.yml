@@ -53,7 +53,7 @@ jobs:
         run: |
           mkdir -p native/prebuilds
           docker run --rm -v "$PWD:/src:ro" -v "$PWD/native/prebuilds:/out" -e TARGET=${{ matrix.key }} node:24-alpine sh -ec '
-            apk add --no-cache cargo rust build-base su-exec
+            apk add --no-cache cargo rust build-base binutils su-exec
             mkdir /work
             cp -R /src/native /src/scripts /work/
             cd /work
@@ -62,6 +62,10 @@ jobs:
             rustc -vV
             su-exec node cargo test --locked --manifest-path native/codeintus-core/Cargo.toml
             su-exec node node scripts/build-core.js
+            # Inspect ELF dependencies without trying to resolve N-API symbols outside Node.
+            addon="native/prebuilds/$TARGET/codeintus_core.node"
+            deps=$(su-exec node readelf -dW "$addon")
+            echo "$deps" | grep -F "(NEEDED)" | grep -F "[libc.musl-$(uname -m).so.1]"
             su-exec node node scripts/test-platform.cjs "$TARGET"
             su-exec node node native/codeintus-core/tests/test_binding.js
             cp -R "native/prebuilds/$TARGET" /out/

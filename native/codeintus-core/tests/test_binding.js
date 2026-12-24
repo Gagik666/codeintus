@@ -15,7 +15,9 @@ try {
   assert.strictEqual(info.engine, "rust", "engine should be rust");
   assert.ok(info.version && info.version.length > 0, "version should be non-empty");
 
-  console.log("All native module tests passed successfully!");
+  const scan = core.scanProjectSync(__dirname, { maxDepth: 1 });
+  assert.ok(scan.tree.some(entry => entry.name === "test_binding.js"), "native scan missed the binding test");
+  console.log("Native binding and filesystem scan passed");
 } catch (err) {
   console.error("Native module test failed:", err);
   process.exit(1);

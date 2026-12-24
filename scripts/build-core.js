@@ -9,9 +9,28 @@ const { binaryPath, hostTarget, targets, load } = require('../native/loader.cjs'
 const root = path.resolve(__dirname, '..');
 const cwd = path.join(root, 'native', 'codeintus-core');
 
+// Alpine's packaged Rust uses an "alpine" vendor in the host triple. Its
+// standard library is installed for that exact triple, unlike rustup's "unknown".
+function rustTarget(key, rustcVersion) {
+  const standard = targets[key];
+  if (!standard) throw new Error('Unknown distribution target: ' + key);
+  if (!key.endsWith('-musl')) return standard;
+
+  const version = rustcVersion ?? execFileSync(process.env.RUSTC || 'rustc', ['-vV'], {
+    cwd, encoding: 'utf8',
+  });
+  const host = /^host:[ \t]+(\S+)/m.exec(version)?.[1];
+  if (host !== standard && host !== standard.replace('-unknown-', '-alpine-')) {
+    throw new Error('Expected a native musl Rust toolchain for ' + key +
+      ', got ' + (host || 'no host from rustc -vV'));
+  }
+  return host;
+}
+
 function buildCore() {
   const key = hostTarget();
-  const target = targets[key];
+  const target = rustTarget(key);
+  console.log('Building Rust Core for ' + key + ' with Cargo target ' + target);
   const output = binaryPath(key);
   const flags = [
     process.env.CARGO_ENCODED_RUSTFLAGS ?? process.env.RUSTFLAGS?.trim().split(/\s+/).join('\x1f'),
@@ -50,4 +69,4 @@ function buildCore() {
 }
 
 if (require.main === module) buildCore();
-module.exports = { buildCore };
+module.exports = { buildCore, rustTarget };
